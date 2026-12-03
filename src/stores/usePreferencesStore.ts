@@ -1,0 +1,80 @@
+import { create } from 'zustand';
+
+export type ThemeMode = 'light' | 'dark';
+export type QuestionFontSize = 'normal' | 'large' | 'xlarge';
+
+const THEME_KEY = 'cbt_lab_theme';
+const FONT_KEY = 'cbt_lab_font_size';
+const SHOW_Q_TIMER_KEY = 'cbt_lab_show_question_timer';
+
+function readStoredTheme(): ThemeMode {
+  if (typeof window === 'undefined') return 'light';
+  const stored = window.localStorage.getItem(THEME_KEY);
+  return stored === 'dark' ? 'dark' : 'light';
+}
+
+function readStoredFontSize(): QuestionFontSize {
+  if (typeof window === 'undefined') return 'normal';
+  const stored = window.localStorage.getItem(FONT_KEY);
+  if (stored === 'large' || stored === 'xlarge') return stored;
+  return 'normal';
+}
+
+function readStoredShowQuestionTimer(): boolean {
+  if (typeof window === 'undefined') return true;
+  const stored = window.localStorage.getItem(SHOW_Q_TIMER_KEY);
+  if (stored === 'false') return false;
+  return true;
+}
+
+export function applyThemeToDocument(theme: ThemeMode): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.classList.toggle('dark', theme === 'dark');
+}
+
+interface PreferencesState {
+  theme: ThemeMode;
+  fontSize: QuestionFontSize;
+  showQuestionTimer: boolean;
+  setTheme: (theme: ThemeMode) => void;
+  toggleTheme: () => void;
+  setFontSize: (size: QuestionFontSize) => void;
+  cycleFontSize: (direction: 'up' | 'down') => void;
+  setShowQuestionTimer: (show: boolean) => void;
+}
+
+const FONT_ORDER: QuestionFontSize[] = ['normal', 'large', 'xlarge'];
+
+const initialTheme = readStoredTheme();
+applyThemeToDocument(initialTheme);
+
+export const usePreferencesStore = create<PreferencesState>((set, get) => ({
+  theme: initialTheme,
+  fontSize: readStoredFontSize(),
+  showQuestionTimer: readStoredShowQuestionTimer(),
+  setTheme: (theme) => {
+    window.localStorage.setItem(THEME_KEY, theme);
+    applyThemeToDocument(theme);
+    set({ theme });
+  },
+  toggleTheme: () => {
+    const next: ThemeMode = get().theme === 'dark' ? 'light' : 'dark';
+    get().setTheme(next);
+  },
+  setFontSize: (fontSize) => {
+    window.localStorage.setItem(FONT_KEY, fontSize);
+    set({ fontSize });
+  },
+  cycleFontSize: (direction) => {
+    const idx = FONT_ORDER.indexOf(get().fontSize);
+    const nextIdx =
+      direction === 'up'
+        ? Math.min(FONT_ORDER.length - 1, idx + 1)
+        : Math.max(0, idx - 1);
+    get().setFontSize(FONT_ORDER[nextIdx]);
+  },
+  setShowQuestionTimer: (showQuestionTimer) => {
+    window.localStorage.setItem(SHOW_Q_TIMER_KEY, String(showQuestionTimer));
+    set({ showQuestionTimer });
+  },
+}));

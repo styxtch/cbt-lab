@@ -1,0 +1,131 @@
+import * as XLSX from 'xlsx';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { clearAllDatabaseData, db } from '../../../db/database';
+import { parseCsvQuestions } from '../csvParser';
+import { commitImport } from '../importService';
+import { parseJsonQuestions } from '../jsonParser';
+import { suggestDefaultDurationMinutes } from '../schemas';
+import {
+  buildSampleXlsxWorkbook,
+  SAMPLE_CSV_TEMPLATE,
+  SAMPLE_JSON_TEMPLATE,
+} from '../templates';
+import { parseXlsxQuestions } from '../xlsxParser';
+
+describe('importer (CSV & JSON)', () => {
+  beforeEach(async () => {
+    await clearAllDatabaseData();
+  });
+
+  it('parses the sample CSV template including CPNS SKD/SKB, UTBK-SNBT, Tes IQ, and TKP weights', () => {
+    const draft = parseCsvQuestions(SAMPLE_CSV_TEMPLATE, 'template-soal-cbt.csv');
+    expect(draft.errors).toHaveLength(0);
+    expect(draft.questions).toHaveLength(6);
+
+    const tkp = draft.questions.find((q) => q.categoryCode === 'TKP');
+    expect(tkp?.scoringType).toBe('WEIGHTED_OPTION');
+    expect(tkp?.options.find((o) => o.label === 'E')?.scoreWeight).toBe(5);
+
+    const skb = draft.questions.find((q) => q.categoryCode === 'SKB-TI');
+    expect(skb?.correctScore).toBe(5);
+    expect(skb?.wrongScore).toBe(0);
+
+    const utbkPk = draft.questions.find((q) => q.categoryCode === 'PK');
+    expect(utbkPk?.correctScore).toBe(1);
+    expect(utbkPk?.wrongScore).toBe(0);
+
+    const iqNum = draft.questions.find((q) => q.categoryCode === 'IQ-NUM');
+    expect(iqNum?.topic).toBe('Deret Bertingkat');
+  });
+
+  it('parses the sample JSON template and commits atomically to IndexedDB', async () => {
+    const draft = parseJsonQuestions(JSON.stringify(SAMPLE_JSON_TEMPLATE), 'cpns.json');
+    expect(draft.errors).toHaveLength(0);
+    expect(draft.questions).toHaveLength(3);
+    expect(draft.categories.find((c) => c.code === 'TWK')?.passingGrade).toBe(65);
+
+    const res = await commitImport(draft);
+    expect(res.questionCount).toBe(3);
+
+    const savedPkg = await db.packages.get(res.packageId);
+    const savedQs = await db.questions.where('packageId').equals(res.packageId).toArray();
+    expect(savedPkg?.title).toBe('Template Tryout SKD CPNS');
+    expect(savedQs).toHaveLength(3);
+  });
+
+  it('reports exact row errors for invalid CSV rows without crashing', () => {
+    const badCsv = `exam_group,category,scoring_type,question,option_a,option_b,correct_option,option_weights
+CPNS,TIU,STANDARD,"Soal tanpa kunci",Satu,Dua,,
+CPNS,TKP,WEIGHTED_OPTION,"Soal bobot salah",Satu,Dua,,A:1|B:invalid
+CPNS,TWK,STANDARD,"Soal valid",Benar,Salah,A,`;
+
+    const draft = parseCsvQuestions(badCsv, 'broken.csv');
+    expect(draft.questions).toHaveLength(1);
+    expect(draft.errors).toHaveLength(2);
+    expect(draft.errors[0].rowNumber).toBe(2);
+    expect(draft.errors[0].field).toBe('correct_option');
+    expect(draft.errors[1].rowNumber).toBe(3);
+    expect(draft.errors[1].field).toBe('option_weights');
+  });
+
+  it('rejects STANDARD JSON questions with zero or multiple correct options', () => {
+    const badJson = JSON.stringify({
+      exam_group: 'CPNS',
+      questions: [
+        {
+          category_code: 'TIU',
+          question: 'Tanpa jawaban benar',
+          options: [
+            { label: 'A', text: '1', is_correct: false },
+            { label: 'B', text: '2', is_correct: false },
+          ],
+        },
+        {
+          category_code: 'TIU',
+          question: 'Dua jawaban benar',
+          options: [
+            { label: 'A', text: '1', is_correct: true },
+            { label: 'B', text: '2', is_correct: true },
+          ],
+        },
+      ],
+    });
+
+    const draft = parseJsonQuestions(badJson, 'invalid.json');
+    expect(draft.questions).toHaveLength(0);
+    expect(draft.errors).toHaveLength(2);
+  });
+
+  it('parses an Excel (.xlsx) workbook accurately including TKP weights, SKB, UTBK-SNBT & Tes IQ', async () => {
+    const wb = buildSampleXlsxWorkbook();
+    const rawBuffer = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+
+    const draft = parseXlsxQuestions(rawBuffer, 'bank-soal.xlsx');
+    expect(draft.sourceFormat).toBe('XLSX');
+    expect(draft.errors).toHaveLength(0);
+    expect(draft.questions).toHaveLength(6);
+
+    const tkp = draft.questions.find((q) => q.categoryCode === 'TKP');
+    expect(tkp?.scoringType).toBe('WEIGHTED_OPTION');
+    expect(tkp?.options.find((o) => o.label === 'E')?.scoreWeight).toBe(5);
+
+    const skbTi = draft.questions.find((q) => q.categoryCode === 'SKB-TI');
+    expect(skbTi?.correctScore).toBe(5);
+    expect(skbTi?.topic).toBe('Keamanan Informasi & OWASP');
+
+    const committed = await commitImport(draft);
+    expect(committed.questionCount).toBe(6);
+    expect((await db.packages.get(committed.packageId))?.sourceFormat).toBe('XLSX');
+    expect(draft.questions.find((q) => q.categoryCode === 'TWK')?.topic).toBe(
+      'Empat Konsensus Kebangsaan'
+    );
+  });
+
+  it('suggests official durations for SKD (100m), SKB (90m), UTBK-SNBT (195m), and Tes IQ (30m)', () => {
+    expect(suggestDefaultDurationMinutes('CPNS SKD', 110, ['TWK', 'TIU', 'TKP'])).toBe(100);
+    expect(suggestDefaultDurationMinutes('CPNS SKB', 80, ['SKB-TI'])).toBe(90);
+    expect(suggestDefaultDurationMinutes('CPNS SKB', 100, ['SKB-ASN'])).toBe(90);
+    expect(suggestDefaultDurationMinutes('UTBK-SNBT', 155, ['PU', 'PPU', 'PBM', 'PK', 'LBI', 'LBE', 'PM'])).toBe(195);
+    expect(suggestDefaultDurationMinutes('Tes IQ', 40, ['IQ-LOG', 'IQ-NUM', 'IQ-FIG'])).toBe(30);
+  });
+});
