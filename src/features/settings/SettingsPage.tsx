@@ -5,6 +5,7 @@ import {
   Download,
   HardDrive,
   Moon,
+  RefreshCw,
   ShieldAlert,
   Smartphone,
   Sun,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import {
   clearAllDatabaseData,
+  clearOfflinePwaCache,
   getStorageEstimate,
   requestPersistentStorage,
   type StorageEstimateInfo,
@@ -55,7 +57,12 @@ export function SettingsPage() {
     usage: 0,
     quota: 0,
     persisted: false,
+    indexedDbUsage: null,
+    cacheUsage: null,
+    cachedFileCount: 0,
+    counts: { packages: 0, questions: 0, sessions: 0 },
   });
+  const [clearingCache, setClearingCache] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [pendingBackup, setPendingBackup] = useState<{
@@ -144,6 +151,37 @@ export function SettingsPage() {
       toast.error('Gagal memulihkan backup', err instanceof Error ? err.message : 'Terjadi kesalahan.');
     } finally {
       setRestoring(false);
+    }
+  };
+
+  const handleClearOfflineCache = async () => {
+    const ok = await confirmDialog({
+      title: 'Bersihkan Cache Aplikasi Offline (PWA)?',
+      description:
+        'Aset cache offline (~4 MB) dan Service Worker akan dihapus sementara. Bank soal serta riwayat ujian kamu tetap aman. Saat halaman dibuka kembali dalam keadaan online, cache offline akan diunduh ulang otomatis.',
+      variant: 'warning',
+      confirmText: 'Ya, Bersihkan Cache',
+      cancelText: 'Batal',
+    });
+    if (!ok) return;
+
+    setClearingCache(true);
+    try {
+      const res = await clearOfflinePwaCache();
+      await refreshStorage();
+      toast.success(
+        'Cache offline dibersihkan',
+        res.cachesDeleted > 0 || res.workersUnregistered > 0
+          ? `${res.cachesDeleted} cache & ${res.workersUnregistered} service worker dihapus. Soal & riwayat tetap aman.`
+          : 'Tidak ada cache offline aktif yang perlu dihapus.'
+      );
+    } catch (err) {
+      toast.error(
+        'Gagal membersihkan cache',
+        err instanceof Error ? err.message : 'Terjadi kesalahan.'
+      );
+    } finally {
+      setClearingCache(false);
     }
   };
 
@@ -311,9 +349,11 @@ export function SettingsPage() {
             )}
           </div>
 
-          <div className="space-y-2 border-t border-slate-100 pt-4 dark:border-obs-border-subtle">
+          <div className="space-y-3 border-t border-slate-100 pt-4 dark:border-obs-border-subtle">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500 dark:text-obs-text-secondary">Pemakaian IndexedDB Lokal</span>
+              <span className="text-slate-500 dark:text-obs-text-secondary">
+                Total Penyimpanan Situs (Data + Cache Offline)
+              </span>
               <span className="tabular-nums-mono font-semibold text-slate-800 dark:text-obs-text">
                 {formatBytes(storageInfo.usage)}
                 {storageInfo.quota > 0 ? ` / ${formatBytes(storageInfo.quota)}` : ''}
@@ -324,13 +364,61 @@ export function SettingsPage() {
               max={Math.max(1, storageInfo.quota)}
               tone="primary"
             />
-            {!storageInfo.persisted && (
-              <div className="pt-1">
+
+            {/* Breakdown: IndexedDB Data vs Offline PWA Cache */}
+            <div className="grid gap-2.5 pt-1 sm:grid-cols-2">
+              <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 dark:border-obs-border dark:bg-obs-elevated">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-slate-700 dark:text-obs-text-secondary">
+                    Data Soal & Riwayat (IndexedDB)
+                  </span>
+                  <span className="tabular-nums-mono font-semibold text-slate-900 dark:text-obs-text">
+                    {storageInfo.indexedDbUsage !== null
+                      ? formatBytes(storageInfo.indexedDbUsage)
+                      : 'Tersimpan lokal'}
+                  </span>
+                </div>
+                <p className="mt-1 tabular-nums-mono text-[11px] text-slate-500 dark:text-obs-text-muted">
+                  {storageInfo.counts.packages} paket · {storageInfo.counts.questions} soal ·{' '}
+                  {storageInfo.counts.sessions} riwayat
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 dark:border-obs-border dark:bg-obs-elevated">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-slate-700 dark:text-obs-text-secondary">
+                    Cache Aplikasi Offline (PWA)
+                  </span>
+                  <span className="tabular-nums-mono font-semibold text-slate-900 dark:text-obs-text">
+                    {storageInfo.cacheUsage !== null
+                      ? formatBytes(storageInfo.cacheUsage)
+                      : 'Otomatis oleh browser'}
+                  </span>
+                </div>
+                <p className="mt-1 tabular-nums-mono text-[11px] text-slate-500 dark:text-obs-text-muted">
+                  {storageInfo.cachedFileCount > 0
+                    ? `${storageInfo.cachedFileCount} file aset tersimpan agar bisa dipakai offline.`
+                    : 'Cache offline kosong (akan terisi lagi otomatis saat online).'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {!storageInfo.persisted && (
                 <Button size="sm" variant="ghost" onClick={handleRequestPersist}>
                   Aktifkan Perlindungan Persistent Storage
                 </Button>
-              </div>
-            )}
+              )}
+              <Button
+                size="sm"
+                variant="secondary"
+                loading={clearingCache}
+                icon={<RefreshCw className="h-3.5 w-3.5" />}
+                onClick={handleClearOfflineCache}
+              >
+                Bersihkan Cache Offline
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
