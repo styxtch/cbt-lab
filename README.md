@@ -2,7 +2,7 @@
 
 Aplikasi simulator ujian berbasis komputer (**Computer-Based Test / CBT**) modern yang berjalan **100% di browser**, dapat digunakan secara **offline (PWA)**, dan menyimpan seluruh data secara lokal di **IndexedDB** tanpa backend server.
 
-> **Live Demo:** `https://cbt-lab-simulatorvercelapp.vercel.app/`
+> **Live Demo:** https://cbt-lab-simulatorvercelapp.vercel.app/
 
 ## Fitur Utama
 
