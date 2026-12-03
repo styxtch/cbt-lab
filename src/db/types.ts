@@ -50,6 +50,7 @@ export interface ExamPackage {
 export interface QuestionOption {
   label: string; // "A" | "B" | "C" | "D" | "E"
   text: string;
+  imageUrl?: string;
   isCorrect?: boolean;
   scoreWeight?: number;
 }
@@ -154,6 +155,7 @@ export interface ActiveRunnerOption {
   originalLabel: string;
   displayLabel: string;
   text: string;
+  imageUrl?: string;
 }
 
 export interface ActiveRunnerQuestion {

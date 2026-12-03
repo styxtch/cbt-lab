@@ -109,11 +109,13 @@ export function parseTabularRows(
     }
 
     const optionKeys = ['a', 'b', 'c', 'd', 'e'] as const;
-    const rawOptions: Array<{ label: string; text: string }> = [];
+    const rawOptions: Array<{ label: string; text: string; imageUrl?: string }> = [];
     for (const key of optionKeys) {
       const text = (row[`option_${key}`] || '').trim();
-      if (text) {
-        rawOptions.push({ label: key.toUpperCase(), text });
+      const optImage =
+        (row[`option_${key}_image`] || row[`option_${key}_image_url`] || '').trim() || undefined;
+      if (text || optImage) {
+        rawOptions.push({ label: key.toUpperCase(), text, imageUrl: optImage });
       }
     }
 
@@ -121,7 +123,8 @@ export function parseTabularRows(
       errors.push({
         rowNumber,
         field: 'options',
-        message: 'Minimal harus tersedia 2 opsi jawaban (misal option_a dan option_b).',
+        message:
+          'Minimal harus tersedia 2 opsi jawaban (teks di option_a/option_b atau gambar di option_a_image/option_b_image).',
       });
       return;
     }
@@ -181,6 +184,7 @@ export function parseTabularRows(
       options = rawOptions.map((opt) => ({
         label: opt.label,
         text: opt.text,
+        ...(opt.imageUrl ? { imageUrl: opt.imageUrl } : {}),
         scoreWeight: weightMap.get(opt.label) ?? 0,
       }));
     } else {
@@ -209,6 +213,7 @@ export function parseTabularRows(
       options = rawOptions.map((opt) => ({
         label: opt.label,
         text: opt.text,
+        ...(opt.imageUrl ? { imageUrl: opt.imageUrl } : {}),
         isCorrect: opt.label === correctOption,
       }));
     }

@@ -34,23 +34,55 @@ describe('importer (CSV & JSON)', () => {
     expect(utbkPk?.correctScore).toBe(1);
     expect(utbkPk?.wrongScore).toBe(0);
 
-    const iqNum = draft.questions.find((q) => q.categoryCode === 'IQ-NUM');
-    expect(iqNum?.topic).toBe('Deret Bertingkat');
+    const iqFig = draft.questions.find((q) => q.categoryCode === 'IQ-FIG');
+    expect(iqFig?.topic).toBe('Serial Gambar');
+    expect(iqFig?.imageUrl).toContain('data:image/svg+xml');
+    expect(iqFig?.options.find((o) => o.label === 'A')?.imageUrl).toContain('data:image/svg+xml');
   });
 
-  it('parses the sample JSON template and commits atomically to IndexedDB', async () => {
+  it('parses the sample JSON template (with question & option images) and commits atomically to IndexedDB', async () => {
     const draft = parseJsonQuestions(JSON.stringify(SAMPLE_JSON_TEMPLATE), 'cpns.json');
     expect(draft.errors).toHaveLength(0);
     expect(draft.questions).toHaveLength(3);
     expect(draft.categories.find((c) => c.code === 'TWK')?.passingGrade).toBe(65);
+    const tiuFig = draft.questions.find((q) => q.categoryCode === 'TIU');
+    expect(tiuFig?.imageUrl).toContain('data:image/svg+xml');
+    expect(tiuFig?.options.every((o) => Boolean(o.imageUrl))).toBe(true);
 
     const res = await commitImport(draft);
     expect(res.questionCount).toBe(3);
 
     const savedPkg = await db.packages.get(res.packageId);
     const savedQs = await db.questions.where('packageId').equals(res.packageId).toArray();
-    expect(savedPkg?.title).toBe('Template Tryout SKD CPNS');
+    expect(savedPkg?.title).toContain('Template Tryout CBT');
     expect(savedQs).toHaveLength(3);
+  });
+
+  it('accepts image-only options (empty option text) in both CSV and JSON', () => {
+    const imgOnlyCsv = `exam_group,category,scoring_type,question,option_a,option_b,option_a_image,option_b_image,correct_option
+Tes IQ,IQ-FIG,STANDARD,"Pilih bentuk segitiga:",,,https://example.com/a.png,https://example.com/b.png,A`;
+    const csvDraft = parseCsvQuestions(imgOnlyCsv, 'img-only.csv');
+    expect(csvDraft.errors).toHaveLength(0);
+    expect(csvDraft.questions).toHaveLength(1);
+    expect(csvDraft.questions[0].options[0].text).toBe('');
+    expect(csvDraft.questions[0].options[0].imageUrl).toBe('https://example.com/a.png');
+
+    const imgOnlyJson = JSON.stringify({
+      exam_group: 'Tes IQ',
+      questions: [
+        {
+          category_code: 'IQ-FIG',
+          question: 'Pilih pola yang sesuai:',
+          options: [
+            { label: 'A', image_url: 'https://example.com/a.png', is_correct: true },
+            { label: 'B', image_url: 'https://example.com/b.png', is_correct: false },
+          ],
+        },
+      ],
+    });
+    const jsonDraft = parseJsonQuestions(imgOnlyJson, 'img-only.json');
+    expect(jsonDraft.errors).toHaveLength(0);
+    expect(jsonDraft.questions[0].options[0].imageUrl).toBe('https://example.com/a.png');
   });
 
   it('reports exact row errors for invalid CSV rows without crashing', () => {
@@ -112,6 +144,11 @@ CPNS,TWK,STANDARD,"Soal valid",Benar,Salah,A,`;
     const skbTi = draft.questions.find((q) => q.categoryCode === 'SKB-TI');
     expect(skbTi?.correctScore).toBe(5);
     expect(skbTi?.topic).toBe('Keamanan Informasi & OWASP');
+
+    const iqFig = draft.questions.find((q) => q.categoryCode === 'IQ-FIG');
+    expect(iqFig?.imageUrl).toContain('data:image/svg+xml');
+    expect(iqFig?.options.find((o) => o.label === 'A')?.imageUrl).toContain('data:image/svg+xml');
+    expect(wb.SheetNames).toEqual(['BankSoal', 'Panduan']);
 
     const committed = await commitImport(draft);
     expect(committed.questionCount).toBe(6);

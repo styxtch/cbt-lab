@@ -58,6 +58,7 @@ export function projectActiveRunnerQuestions(answers: SessionAnswer[]): ActiveRu
           originalLabel: raw.label,
           displayLabel: DISPLAY_LABELS[index] ?? raw.label,
           text: raw.text,
+          imageUrl: raw.imageUrl,
         };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);

@@ -124,7 +124,8 @@ export function parseJsonQuestions(jsonText: string, fileName: string): DraftImp
     const labelSet = new Set<string>();
     const normalizedOptions = q.options.map((opt) => ({
       label: opt.label.trim().toUpperCase(),
-      text: opt.text.trim(),
+      text: (opt.text ?? '').trim(),
+      imageUrl: (opt.image_url || opt.imageUrl || '').trim() || undefined,
       isCorrect: opt.is_correct ?? opt.isCorrect,
       scoreWeight: opt.score_weight ?? opt.scoreWeight,
     }));
@@ -161,6 +162,7 @@ export function parseJsonQuestions(jsonText: string, fileName: string): DraftImp
       finalOptions = normalizedOptions.map((o) => ({
         label: o.label,
         text: o.text,
+        ...(o.imageUrl ? { imageUrl: o.imageUrl } : {}),
         scoreWeight: o.scoreWeight ?? 0,
       }));
     } else {
@@ -179,6 +181,7 @@ export function parseJsonQuestions(jsonText: string, fileName: string): DraftImp
       finalOptions = normalizedOptions.map((o) => ({
         label: o.label,
         text: o.text,
+        ...(o.imageUrl ? { imageUrl: o.imageUrl } : {}),
         isCorrect: Boolean(o.isCorrect),
       }));
     }

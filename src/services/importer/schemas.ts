@@ -50,14 +50,21 @@ export interface DraftImportPackage {
   totalRowsParsed: number;
 }
 
-export const jsonOptionSchema = z.object({
-  label: z.string().trim().min(1, 'Label opsi wajib diisi'),
-  text: z.string().trim().min(1, 'Teks opsi wajib diisi'),
-  is_correct: z.boolean().optional(),
-  isCorrect: z.boolean().optional(),
-  score_weight: z.number().finite().optional(),
-  scoreWeight: z.number().finite().optional(),
-});
+export const jsonOptionSchema = z
+  .object({
+    label: z.string().trim().min(1, 'Label opsi wajib diisi'),
+    text: z.string().trim().optional().default(''),
+    image_url: z.string().trim().optional(),
+    imageUrl: z.string().trim().optional(),
+    is_correct: z.boolean().optional(),
+    isCorrect: z.boolean().optional(),
+    score_weight: z.number().finite().optional(),
+    scoreWeight: z.number().finite().optional(),
+  })
+  .refine(
+    (opt) => Boolean(opt.text || opt.image_url || opt.imageUrl),
+    'Setiap opsi wajib memiliki teks atau gambar (image_url)'
+  );
 
 export const jsonQuestionSchema = z.object({
   category_code: z.string().trim().min(1).optional(),

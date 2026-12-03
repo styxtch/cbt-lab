@@ -100,39 +100,59 @@ export function QuestionCard({
         )}
 
         {/* Option Tiles */}
-        <div className="mt-6 space-y-2.5" role="radiogroup" aria-label="Pilihan jawaban">
-          {question.options.map((opt) => {
-            const selected = question.selectedOptionLabel === opt.originalLabel;
-            return (
-              <button
-                key={opt.originalLabel}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => onSelectOption(opt.originalLabel)}
-                className={`group flex min-h-[52px] w-full items-start gap-3.5 rounded-xl border p-3.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:focus-visible:ring-obs-accent ${
-                  selected
-                    ? 'border-blue-600 bg-blue-50/75 ring-1 ring-blue-600 dark:border-obs-accent dark:bg-[#10B981]/12 dark:ring-obs-accent/40'
-                    : 'border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50/70 dark:border-obs-border dark:bg-obs-elevated/70 dark:hover:border-obs-hover dark:hover:bg-obs-hover'
-                }`}
-              >
-                <span
-                  className={`tabular-nums-mono mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold transition-colors ${
-                    selected
-                      ? 'border-blue-600 bg-blue-600 text-white dark:border-obs-accent dark:bg-obs-accent dark:text-obs-canvas'
-                      : 'border-slate-300 bg-slate-50 text-slate-700 group-hover:border-blue-400 dark:border-obs-border dark:bg-obs-card dark:text-obs-text-secondary dark:group-hover:border-obs-text-muted dark:group-hover:text-obs-text'
-                  }`}
-                >
-                  {opt.displayLabel}
-                </span>
-                <RichMathText
-                  text={opt.text}
-                  className={`flex-1 leading-relaxed text-slate-800 dark:text-obs-text ${OPT_SIZE_CLASS[fontSize]}`}
-                />
-              </button>
-            );
-          })}
-        </div>
+        {(() => {
+          const hasOptionImages = question.options.some((o) => Boolean(o.imageUrl));
+          return (
+            <div
+              className={hasOptionImages ? 'mt-6 grid gap-2.5 sm:grid-cols-2' : 'mt-6 space-y-2.5'}
+              role="radiogroup"
+              aria-label="Pilihan jawaban"
+            >
+              {question.options.map((opt) => {
+                const selected = question.selectedOptionLabel === opt.originalLabel;
+                return (
+                  <button
+                    key={opt.originalLabel}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => onSelectOption(opt.originalLabel)}
+                    className={`group flex min-h-[52px] w-full items-start gap-3.5 rounded-xl border p-3.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:focus-visible:ring-obs-accent ${
+                      selected
+                        ? 'border-blue-600 bg-blue-50/75 ring-1 ring-blue-600 dark:border-obs-accent dark:bg-[#10B981]/12 dark:ring-obs-accent/40'
+                        : 'border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50/70 dark:border-obs-border dark:bg-obs-elevated/70 dark:hover:border-obs-hover dark:hover:bg-obs-hover'
+                    }`}
+                  >
+                    <span
+                      className={`tabular-nums-mono mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold transition-colors ${
+                        selected
+                          ? 'border-blue-600 bg-blue-600 text-white dark:border-obs-accent dark:bg-obs-accent dark:text-obs-canvas'
+                          : 'border-slate-300 bg-slate-50 text-slate-700 group-hover:border-blue-400 dark:border-obs-border dark:bg-obs-card dark:text-obs-text-secondary dark:group-hover:border-obs-text-muted dark:group-hover:text-obs-text'
+                      }`}
+                    >
+                      {opt.displayLabel}
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      {opt.imageUrl && (
+                        <img
+                          src={opt.imageUrl}
+                          alt={`Pilihan ${opt.displayLabel}`}
+                          className="block max-h-32 max-w-full rounded-lg border border-slate-200 bg-white object-contain p-1 dark:border-obs-border"
+                        />
+                      )}
+                      {opt.text && (
+                        <RichMathText
+                          text={opt.text}
+                          className={`block leading-relaxed text-slate-800 dark:text-obs-text ${OPT_SIZE_CLASS[fontSize]}`}
+                        />
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })()}
 
         {/* Desktop Action Bar */}
         <div className="mt-7 hidden flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5 dark:border-obs-border-subtle lg:flex">

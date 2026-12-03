@@ -100,7 +100,8 @@ Aplikasi akan berjalan di `http://localhost:5173`. Di halaman Dashboard, klik **
 
 Buka menu **Bank Soal → Import Soal** untuk mengunduh template siap pakai (`.xlsx`, `.csv`, atau `.json`).
 
-- **Kolom utama Excel / CSV:** `exam_group`, `category`, `sub_category`, `topic`, `scoring_type` (`STANDARD` atau `WEIGHTED_OPTION`), `question`, `option_a`–`option_e`, `correct_option`, `option_weights` (misal `A:1|B:2|C:3|D:4|E:5` untuk TKP), `correct_score`, `wrong_score`, `passing_grade`, `explanation`, `image_url`.
+- **Kolom utama Excel / CSV:** `exam_group`, `category`, `sub_category`, `topic`, `scoring_type` (`STANDARD` atau `WEIGHTED_OPTION`), `question`, `option_a`–`option_e`, `correct_option`, `option_weights` (misal `A:1|B:2|C:3|D:4|E:5` untuk TKP), `correct_score`, `wrong_score`, `passing_grade`, `explanation`, `image_url`, serta `option_a_image`–`option_e_image` (gambar per pilihan jawaban, cocok untuk soal Figural / Tes IQ).
+- **Cara pakai gambar:** Kolom `image_url` dan `option_a_image`–`option_e_image` menerima URL gambar (`https://...`) atau Data URL (`data:image/...`). Untuk gambar lokal dari perangkat agar tersimpan 100% offline, unggah atau tempel (`Ctrl+V`) langsung melalui **Editor Soal** di Bank Soal.
 - **Rumus Matematika:** Gunakan sintaks LaTeX `$x^2 + 1$` (_inline_) atau `$$\frac{a}{b}$$` (_display_).
 
 ### Privasi & Data Lokal (Browser-Only)

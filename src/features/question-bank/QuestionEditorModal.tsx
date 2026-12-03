@@ -24,6 +24,7 @@ interface QuestionEditorModalProps {
 interface EditableOption {
   label: string;
   text: string;
+  imageUrl?: string;
   isCorrect: boolean;
   scoreWeight: number;
 }
@@ -38,6 +39,8 @@ export function QuestionEditorModal({
   onSaved,
 }: QuestionEditorModalProps) {
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const optionImageInputRef = useRef<HTMLInputElement>(null);
+  const [optionImageTargetIdx, setOptionImageTargetIdx] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
 
   const [categoryId, setCategoryId] = useState('');
@@ -70,6 +73,7 @@ export function QuestionEditorModal({
         initialQuestion.options.map((o, i) => ({
           label: o.label,
           text: o.text,
+          imageUrl: o.imageUrl,
           isCorrect: Boolean(o.isCorrect),
           scoreWeight: o.scoreWeight ?? i + 1,
         }))
@@ -116,6 +120,18 @@ export function QuestionEditorModal({
       toast.success('Gambar soal ditambahkan');
     } catch (err) {
       toast.error('Gagal memuat gambar', err instanceof Error ? err.message : 'File tidak valid.');
+    }
+  };
+
+  const handleOptionImageFile = async (idx: number, file: File) => {
+    try {
+      const dataUrl = await processQuestionImageFile(file);
+      setOptions((prev) =>
+        prev.map((item, i) => (i === idx ? { ...item, imageUrl: dataUrl } : item))
+      );
+      toast.success(`Gambar opsi ${options[idx]?.label ?? ''} ditambahkan`);
+    } catch (err) {
+      toast.error('Gagal memuat gambar opsi', err instanceof Error ? err.message : 'File tidak valid.');
     }
   };
 
@@ -181,9 +197,9 @@ export function QuestionEditorModal({
       return;
     }
 
-    const filledOptions = options.filter((o) => o.text.trim() !== '');
+    const filledOptions = options.filter((o) => o.text.trim() !== '' || Boolean(o.imageUrl));
     if (filledOptions.length < 2) {
-      toast.warning('Minimal isi 2 opsi jawaban');
+      toast.warning('Minimal isi 2 opsi jawaban (teks atau gambar)');
       return;
     }
 
@@ -225,11 +241,13 @@ export function QuestionEditorModal({
           ? {
               label: OPTION_LABELS[idx] ?? o.label,
               text: o.text.trim(),
+              ...(o.imageUrl ? { imageUrl: o.imageUrl } : {}),
               scoreWeight: Number.isFinite(o.scoreWeight) ? o.scoreWeight : 0,
             }
           : {
               label: OPTION_LABELS[idx] ?? o.label,
               text: o.text.trim(),
+              ...(o.imageUrl ? { imageUrl: o.imageUrl } : {}),
               isCorrect: o.isCorrect,
             }
       );
@@ -541,76 +559,137 @@ export function QuestionEditorModal({
               )}
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {options.map((opt, idx) => (
-                <div key={opt.label} className="flex items-center gap-2">
-                  {scoringType === 'STANDARD' ? (
-                    <button
-                      type="button"
-                      title={`Tandai ${opt.label} sebagai jawaban benar`}
-                      onClick={() =>
-                        setOptions((prev) =>
-                          prev.map((item, i) => ({ ...item, isCorrect: i === idx }))
-                        )
-                      }
-                      className={`tabular-nums-mono flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-xs font-bold transition-colors ${
-                        opt.isCorrect
-                          ? 'border-emerald-600 bg-emerald-600 text-white dark:border-obs-accent dark:bg-obs-accent dark:text-obs-canvas'
-                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-emerald-400 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary'
-                      }`}
-                    >
-                      {opt.isCorrect ? <Check className="h-4 w-4" /> : opt.label}
-                    </button>
-                  ) : (
-                    <span className="tabular-nums-mono flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text">
-                      {opt.label}
-                    </span>
-                  )}
+                <div key={opt.label} className="space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    {scoringType === 'STANDARD' ? (
+                      <button
+                        type="button"
+                        title={`Tandai ${opt.label} sebagai jawaban benar`}
+                        onClick={() =>
+                          setOptions((prev) =>
+                            prev.map((item, i) => ({ ...item, isCorrect: i === idx }))
+                          )
+                        }
+                        className={`tabular-nums-mono flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-xs font-bold transition-colors ${
+                          opt.isCorrect
+                            ? 'border-emerald-600 bg-emerald-600 text-white dark:border-obs-accent dark:bg-obs-accent dark:text-obs-canvas'
+                            : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-emerald-400 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary'
+                        }`}
+                      >
+                        {opt.isCorrect ? <Check className="h-4 w-4" /> : opt.label}
+                      </button>
+                    ) : (
+                      <span className="tabular-nums-mono flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text">
+                        {opt.label}
+                      </span>
+                    )}
 
-                  <input
-                    type="text"
-                    value={opt.text}
-                    onChange={(e) =>
-                      setOptions((prev) =>
-                        prev.map((item, i) =>
-                          i === idx ? { ...item, text: e.target.value } : item
-                        )
-                      )
-                    }
-                    placeholder={`Teks opsi ${opt.label}...`}
-                    className="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm focus:border-blue-500 focus:outline-none dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text dark:placeholder:text-obs-text-muted dark:focus:border-obs-accent"
-                  />
-
-                  {scoringType === 'WEIGHTED_OPTION' && (
                     <input
-                      type="number"
-                      step="any"
-                      title={`Bobot poin opsi ${opt.label}`}
-                      value={opt.scoreWeight}
+                      type="text"
+                      value={opt.text}
                       onChange={(e) =>
                         setOptions((prev) =>
                           prev.map((item, i) =>
-                            i === idx ? { ...item, scoreWeight: Number(e.target.value) } : item
+                            i === idx ? { ...item, text: e.target.value } : item
                           )
                         )
                       }
-                      className="tabular-nums-mono h-9 w-16 rounded-lg border border-slate-200 bg-white px-2 text-center text-xs font-semibold dark:border-obs-border dark:bg-obs-elevated dark:text-obs-amber"
+                      placeholder={`Teks opsi ${opt.label} (opsional jika pakai gambar)...`}
+                      className="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm focus:border-blue-500 focus:outline-none dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text dark:placeholder:text-obs-text-muted dark:focus:border-obs-accent"
                     />
-                  )}
 
-                  {options.length > 2 && (
                     <button
                       type="button"
-                      title="Hapus opsi"
-                      onClick={() => handleRemoveOption(idx)}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:text-obs-text-muted dark:hover:bg-[#EF4444]/12 dark:hover:text-obs-danger"
+                      title={
+                        opt.imageUrl
+                          ? `Ganti gambar opsi ${opt.label}`
+                          : `Tambah gambar untuk opsi ${opt.label}`
+                      }
+                      aria-label={`Unggah gambar opsi ${opt.label}`}
+                      onClick={() => {
+                        setOptionImageTargetIdx(idx);
+                        optionImageInputRef.current?.click();
+                      }}
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+                        opt.imageUrl
+                          ? 'border-blue-400 bg-blue-50 text-blue-600 dark:border-obs-accent dark:bg-[#10B981]/12 dark:text-obs-accent-tint'
+                          : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary dark:hover:bg-obs-hover dark:hover:text-obs-text'
+                      }`}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <ImagePlus className="h-4 w-4" />
                     </button>
+
+                    {scoringType === 'WEIGHTED_OPTION' && (
+                      <input
+                        type="number"
+                        step="any"
+                        title={`Bobot poin opsi ${opt.label}`}
+                        value={opt.scoreWeight}
+                        onChange={(e) =>
+                          setOptions((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, scoreWeight: Number(e.target.value) } : item
+                            )
+                          )
+                        }
+                        className="tabular-nums-mono h-9 w-16 rounded-lg border border-slate-200 bg-white px-2 text-center text-xs font-semibold dark:border-obs-border dark:bg-obs-elevated dark:text-obs-amber"
+                      />
+                    )}
+
+                    {options.length > 2 && (
+                      <button
+                        type="button"
+                        title="Hapus opsi"
+                        onClick={() => handleRemoveOption(idx)}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:text-obs-text-muted dark:hover:bg-[#EF4444]/12 dark:hover:text-obs-danger"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+
+                  {opt.imageUrl && (
+                    <div className="ml-11 flex items-center gap-3 rounded-lg border border-slate-200/80 bg-slate-50/70 p-2 dark:border-obs-border dark:bg-obs-elevated/70">
+                      <img
+                        src={opt.imageUrl}
+                        alt={`Preview gambar opsi ${opt.label}`}
+                        className="max-h-16 max-w-[140px] rounded border border-slate-200 bg-white object-contain p-0.5 dark:border-obs-border"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOptions((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, imageUrl: undefined } : item
+                            )
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:text-obs-danger dark:hover:bg-[#EF4444]/12"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Hapus gambar
+                      </button>
+                    </div>
                   )}
                 </div>
               ))}
             </div>
+
+            <input
+              ref={optionImageInputRef}
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file && optionImageTargetIdx !== null) {
+                  void handleOptionImageFile(optionImageTargetIdx, file);
+                }
+                e.target.value = '';
+              }}
+              className="hidden"
+            />
           </div>
 
           {/* Explanation */}

@@ -106,6 +106,24 @@ const IQ_MATRIX_3X3_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
   </svg>`
 )}`;
 
+function makeIqShapeOptionSvg(shape: 'circle' | 'square' | 'triangle', fill: string): string {
+  const glyph =
+    shape === 'circle'
+      ? `<circle cx="40" cy="40" r="24" fill="${fill}"/>`
+      : shape === 'square'
+      ? `<rect x="17" y="17" width="46" height="46" rx="6" fill="${fill}"/>`
+      : `<polygon points="40,14 66,64 14,64" fill="${fill}"/>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80"><rect width="80" height="80" rx="10" fill="#FFFFFF"/>${glyph}</svg>`
+  )}`;
+}
+
+const IQ_OPT_CIRCLE_ORANGE = makeIqShapeOptionSvg('circle', '#EA580C');
+const IQ_OPT_SQUARE_ORANGE = makeIqShapeOptionSvg('square', '#EA580C');
+const IQ_OPT_SQUARE_BLUE = makeIqShapeOptionSvg('square', '#2563EB');
+const IQ_OPT_TRIANGLE_ORANGE = makeIqShapeOptionSvg('triangle', '#EA580C');
+const IQ_OPT_SQUARE_GREEN = makeIqShapeOptionSvg('square', '#059669');
+
 /**
  * Ilustrasi SVG lokal (100% offline) untuk Tes IQ Analogi Transformasi Pola:
  * (A) Segitiga ATAS + 1 lingkaran -> (B) Segitiga BAWAH (rotasi 180°) + 2 lingkaran
@@ -1511,11 +1529,11 @@ export async function seedDemoPackages(): Promise<DemoSeedSummary> {
             wrongScore: 0,
             emptyScore: 0,
             options: [
-              { label: 'A', text: 'Lingkaran berwarna oranye', isCorrect: false },
-              { label: 'B', text: 'Persegi berwarna oranye', isCorrect: true },
-              { label: 'C', text: 'Persegi berwarna biru', isCorrect: false },
-              { label: 'D', text: 'Segitiga berwarna oranye', isCorrect: false },
-              { label: 'E', text: 'Persegi berwarna hijau', isCorrect: false },
+              { label: 'A', text: 'Lingkaran oranye', imageUrl: IQ_OPT_CIRCLE_ORANGE, isCorrect: false },
+              { label: 'B', text: 'Persegi oranye', imageUrl: IQ_OPT_SQUARE_ORANGE, isCorrect: true },
+              { label: 'C', text: 'Persegi biru', imageUrl: IQ_OPT_SQUARE_BLUE, isCorrect: false },
+              { label: 'D', text: 'Segitiga oranye', imageUrl: IQ_OPT_TRIANGLE_ORANGE, isCorrect: false },
+              { label: 'E', text: 'Persegi hijau', imageUrl: IQ_OPT_SQUARE_GREEN, isCorrect: false },
             ],
             explanation:
               'Setiap baris memiliki satu warna konsisten (Baris 3 = oranye) dan memuat ketiga bentuk tepat sekali (lingkaran, persegi, segitiga). Karena Baris 3 sudah memiliki segitiga dan lingkaran, kotak (?) adalah persegi berwarna oranye.',

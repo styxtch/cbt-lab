@@ -296,7 +296,7 @@ export function ImportWizardPage() {
                 </Button>
               </div>
               <div className="rounded-lg border border-transparent bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-600 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary">
-                <div className="font-semibold text-slate-800 dark:text-obs-text">Tips Format CSV:</div>
+                <div className="font-semibold text-slate-800 dark:text-obs-text">Panduan Format & Gambar:</div>
                 <ul className="mt-1 list-disc space-y-1 pl-4">
                   <li>
                     Soal <strong className="dark:text-obs-text">STANDARD</strong> (TWK/TIU/SKB/UTBK/Tes IQ): isi kolom{' '}
@@ -305,6 +305,18 @@ export function ImportWizardPage() {
                   <li>
                     Soal <strong className="dark:text-obs-text">WEIGHTED_OPTION</strong> (TKP): isi kolom{' '}
                     <code>option_weights</code> dengan format <code>A:1|B:2|C:3|D:4|E:5</code>.
+                  </li>
+                  <li>
+                    <strong className="dark:text-obs-text">Gambar Soal & Opsi A–E:</strong> isi kolom{' '}
+                    <code>image_url</code> (gambar soal) atau <code>option_a_image</code>–<code>option_e_image</code>{' '}
+                    (gambar tiap opsi) dengan URL <code>https://...</code> atau Data URL <code>data:image/...</code>.
+                    Opsi bergambar boleh tanpa teks.
+                  </li>
+                  <li>
+                    <strong className="dark:text-obs-text">Gambar Lokal (100% Offline):</strong> gambar mengambang di
+                    sheet Excel tidak terbaca otomatis — untuk gambar dari komputer, import dulu teks soalnya lalu
+                    unggah atau <kbd className="rounded border border-slate-200 px-1 dark:border-obs-border">Ctrl+V</kbd>{' '}
+                    di <strong>Editor Soal</strong>.
                   </li>
                 </ul>
               </div>
@@ -526,10 +538,19 @@ export function ImportWizardPage() {
                               : 'border-slate-200/80 bg-slate-50/50 text-slate-700 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary'
                           }`}
                         >
-                          <span className="min-w-0">
-                            <strong className="mr-1.5">{opt.label}.</strong>
-                            <RichMathText text={opt.text} />
-                          </span>
+                          <div className="flex min-w-0 flex-1 items-center gap-2">
+                            <strong className="shrink-0">{opt.label}.</strong>
+                            <div className="min-w-0 space-y-1">
+                              {opt.imageUrl && (
+                                <img
+                                  src={opt.imageUrl}
+                                  alt={`Gambar opsi ${opt.label}`}
+                                  className="max-h-16 rounded border border-slate-200 bg-white object-contain p-0.5 dark:border-obs-border"
+                                />
+                              )}
+                              {opt.text && <RichMathText text={opt.text} />}
+                            </div>
+                          </div>
                           {q.scoringType === 'WEIGHTED_OPTION' && (
                             <span className="tabular-nums-mono shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-[#F59E0B]/15 dark:text-obs-amber">
                               +{opt.scoreWeight}

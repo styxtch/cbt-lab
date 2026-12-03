@@ -463,10 +463,21 @@ export function ReviewPage() {
                               >
                                 {displayLabel}
                               </span>
-                              <RichMathText
-                                text={opt.text}
-                                className="text-sm leading-relaxed text-slate-800 dark:text-obs-text"
-                              />
+                              <div className="min-w-0 space-y-2">
+                                {opt.imageUrl && (
+                                  <img
+                                    src={opt.imageUrl}
+                                    alt={`Gambar opsi ${displayLabel}`}
+                                    className="block max-h-28 max-w-full rounded-lg border border-slate-200 bg-white object-contain p-1 dark:border-obs-border"
+                                  />
+                                )}
+                                {opt.text && (
+                                  <RichMathText
+                                    text={opt.text}
+                                    className="block text-sm leading-relaxed text-slate-800 dark:text-obs-text"
+                                  />
+                                )}
+                              </div>
                             </div>
 
                             <div className="flex shrink-0 flex-wrap items-center gap-1.5 pl-10 sm:pl-2">

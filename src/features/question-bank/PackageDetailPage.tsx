@@ -418,7 +418,7 @@ export function PackageDetailPage() {
                           ? 'Bobot 1–5 (TKP)'
                           : `Benar +${q.correctScore} / Salah ${q.wrongScore}`}
                       </Badge>
-                      {q.imageUrl && (
+                      {(q.imageUrl || q.options.some((o) => o.imageUrl)) && (
                         <Badge variant="neutral">
                           <ImageIcon className="h-3 w-3" /> Gambar
                         </Badge>
@@ -466,10 +466,19 @@ export function PackageDetailPage() {
                             : 'border-slate-200/80 bg-slate-50/50 text-slate-700 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary'
                         }`}
                       >
-                        <span className="min-w-0">
-                          <strong className="mr-1.5">{opt.label}.</strong>
-                          <RichMathText text={opt.text} />
-                        </span>
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                          <strong className="shrink-0">{opt.label}.</strong>
+                          <div className="min-w-0 space-y-1">
+                            {opt.imageUrl && (
+                              <img
+                                src={opt.imageUrl}
+                                alt={`Gambar opsi ${opt.label}`}
+                                className="max-h-14 rounded border border-slate-200 bg-white object-contain p-0.5 dark:border-obs-border"
+                              />
+                            )}
+                            {opt.text && <RichMathText text={opt.text} />}
+                          </div>
+                        </div>
                         {q.scoringType === 'WEIGHTED_OPTION' && (
                           <span className="tabular-nums-mono shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-[#F59E0B]/15 dark:text-obs-amber">
                             +{opt.scoreWeight}

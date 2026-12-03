@@ -1,19 +1,41 @@
 import * as XLSX from 'xlsx';
 import { db } from '../../db/database';
 
-export const SAMPLE_CSV_TEMPLATE = `exam_group,category,sub_category,topic,scoring_type,question,option_a,option_b,option_c,option_d,option_e,correct_option,option_weights,correct_score,wrong_score,passing_grade,explanation
-CPNS SKD,TWK,,Empat Konsensus Kebangsaan,STANDARD,"Lembaga negara yang berwenang menguji undang-undang terhadap UUD 1945 adalah...",Mahkamah Agung,Mahkamah Konstitusi,Komisi Yudisial,DPR,MPR,B,,5,0,65,"Sesuai Pasal 24C ayat (1) UUD 1945, Mahkamah Konstitusi berwenang menguji UU terhadap UUD 1945."
-CPNS SKD,TIU,,Numerik - Berhitung,STANDARD,"Jika $2x + 6 = 14$, maka nilai dari $3x - 2$ adalah...",8,10,12,14,16,B,,5,0,80,"$2x = 8$ sehingga $x = 4$. Maka $3(4) - 2 = 10$."
-CPNS SKD,TKP,,Jejaring Kerja,WEIGHTED_OPTION,"Saat deadline ketat, rekan satu tim mendadak sakit. Sikap Anda adalah...",Membiarkan tugasnya,Mengeluh ke atasan tanpa solusi,Menunggu rekan sembuh,Mengerjakan sendiri tanpa koordinasi,Berkoordinasi dengan tim dan atasan untuk membagi tugas agar target tercapai,,A:1|B:2|C:3|D:4|E:5,5,0,166,"Opsi E bernilai 5 karena mengutamakan kolaborasi dan pencapaian target tim."
-CPNS SKB,SKB-TI,,Keamanan Informasi & OWASP,STANDARD,"Cara paling efektif mencegah serangan SQL Injection pada aplikasi web adalah...",Menyembunyikan URL login,Menggunakan parameterized queries (prepared statements),Menghapus kolom primary key,Mengganti port HTTP,Mematikan HTTPS,B,,5,0,,"Parameterized queries memisahkan struktur kueri SQL dari input pengguna sehingga input tidak dieksekusi sebagai perintah."
-UTBK-SNBT,PK,,Aljabar & Fungsi,STANDARD,"Jika $f(x) = 3x - 4$ dan $g(x) = x^2 + 1$, maka nilai $(f \\circ g)(2)$ adalah...",7,9,11,13,15,C,,1,0,,"$g(2) = 2^2 + 1 = 5$, lalu $f(5) = 3(5) - 4 = 11$."
-Tes IQ,IQ-NUM,,Deret Bertingkat,STANDARD,"Angka yang tepat untuk melengkapi deret $3, 6, 11, 18, 27, \\dots$ adalah...",34,36,38,40,42,C,,1,0,,"Selisih antar suku bertambah 2 secara berurutan (+3, +5, +7, +9, +11), sehingga $27 + 11 = 38$."
+function svgDataUrl(svg: string): string {
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg.replace(/\s+/g, ' ').trim())}`;
+}
+
+const SAMPLE_SHAPE_STEM_SVG = svgDataUrl(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 110" width="360" height="110"><rect width="360" height="110" rx="12" fill="#FFF"/><rect x="14" y="15" width="80" height="80" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/><circle cx="54" cy="55" r="22" fill="#2563EB"/><path d="M104 55 H122 M116 49 L122 55 L116 61" stroke="#64748B" stroke-width="2.5" fill="none"/><rect x="132" y="15" width="80" height="80" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/><rect x="152" y="35" width="40" height="40" rx="5" fill="#2563EB"/><path d="M222 55 H240 M234 49 L240 55 L234 61" stroke="#64748B" stroke-width="2.5" fill="none"/><rect x="250" y="15" width="96" height="80" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" stroke-dasharray="5 4"/><text x="298" y="68" font-family="sans-serif" font-weight="800" font-size="34" fill="#2563EB" text-anchor="middle">?</text></svg>`
+);
+
+const SAMPLE_OPT_TRIANGLE_BLUE = svgDataUrl(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80"><rect width="80" height="80" rx="10" fill="#FFF"/><polygon points="40,14 66,64 14,64" fill="#2563EB"/></svg>`
+);
+const SAMPLE_OPT_CIRCLE_BLUE = svgDataUrl(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80"><rect width="80" height="80" rx="10" fill="#FFF"/><circle cx="40" cy="40" r="24" fill="#2563EB"/></svg>`
+);
+const SAMPLE_OPT_SQUARE_ORANGE = svgDataUrl(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80"><rect width="80" height="80" rx="10" fill="#FFF"/><rect x="18" y="18" width="44" height="44" rx="6" fill="#EA580C"/></svg>`
+);
+const SAMPLE_OPT_DIAMOND_GREEN = svgDataUrl(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80"><rect width="80" height="80" rx="10" fill="#FFF"/><polygon points="40,14 66,40 40,66 14,40" fill="#059669"/></svg>`
+);
+
+export const SAMPLE_CSV_TEMPLATE = `exam_group,category,sub_category,topic,scoring_type,question,option_a,option_b,option_c,option_d,option_e,correct_option,option_weights,correct_score,wrong_score,passing_grade,explanation,image_url,option_a_image,option_b_image,option_c_image,option_d_image,option_e_image
+CPNS SKD,TWK,,Empat Konsensus Kebangsaan,STANDARD,"Lembaga negara yang berwenang menguji undang-undang terhadap UUD 1945 adalah...",Mahkamah Agung,Mahkamah Konstitusi,Komisi Yudisial,DPR,MPR,B,,5,0,65,"Sesuai Pasal 24C ayat (1) UUD 1945, Mahkamah Konstitusi berwenang menguji UU terhadap UUD 1945.",,,,,,
+CPNS SKD,TIU,,Numerik - Berhitung,STANDARD,"Jika $2x + 6 = 14$, maka nilai dari $3x - 2$ adalah...",8,10,12,14,16,B,,5,0,80,"$2x = 8$ sehingga $x = 4$. Maka $3(4) - 2 = 10$.",,,,,,
+CPNS SKD,TKP,,Jejaring Kerja,WEIGHTED_OPTION,"Saat deadline ketat, rekan satu tim mendadak sakit. Sikap Anda adalah...",Membiarkan tugasnya,Mengeluh ke atasan tanpa solusi,Menunggu rekan sembuh,Mengerjakan sendiri tanpa koordinasi,Berkoordinasi dengan tim dan atasan untuk membagi tugas agar target tercapai,,A:1|B:2|C:3|D:4|E:5,5,0,166,"Opsi E bernilai 5 karena mengutamakan kolaborasi dan pencapaian target tim.",,,,,,
+CPNS SKB,SKB-TI,,Keamanan Informasi & OWASP,STANDARD,"Cara paling efektif mencegah serangan SQL Injection pada aplikasi web adalah...",Menyembunyikan URL login,Menggunakan parameterized queries (prepared statements),Menghapus kolom primary key,Mengganti port HTTP,Mematikan HTTPS,B,,5,0,,"Parameterized queries memisahkan struktur kueri SQL dari input pengguna sehingga input tidak dieksekusi sebagai perintah.",,,,,,
+UTBK-SNBT,PK,,Aljabar & Fungsi,STANDARD,"Jika $f(x) = 3x - 4$ dan $g(x) = x^2 + 1$, maka nilai $(f \\circ g)(2)$ adalah...",7,9,11,13,15,C,,1,0,,"$g(2) = 2^2 + 1 = 5$, lalu $f(5) = 3(5) - 4 = 11$.",,,,,,
+Tes IQ,IQ-FIG,,Serial Gambar,STANDARD,"Perhatikan urutan bentuk berwarna biru (lingkaran -> persegi -> ...). Bentuk warna biru berikutnya untuk melengkapi seri 3 bangun dasar adalah...",Segitiga biru,Lingkaran biru,Persegi oranye,Belah ketupat hijau,,A,,1,0,,"Pola seri mempertahankan warna biru dengan bangun berbeda (lingkaran, persegi, segitiga biru).","${SAMPLE_SHAPE_STEM_SVG}","${SAMPLE_OPT_TRIANGLE_BLUE}","${SAMPLE_OPT_CIRCLE_BLUE}","${SAMPLE_OPT_SQUARE_ORANGE}","${SAMPLE_OPT_DIAMOND_GREEN}",
 `;
 
 export const SAMPLE_JSON_TEMPLATE = {
   exam_group: 'CPNS SKD',
-  package_title: 'Template Tryout SKD CPNS',
-  description: 'Contoh file JSON mendukung kategori TWK, TIU (+5/0), dan TKP (bobot 1-5) beserta passing grade.',
+  package_title: 'Template Tryout CBT (Mendukung Gambar Soal & Opsi)',
+  description:
+    'Contoh file JSON mendukung kategori TWK, TIU (+5/0), TKP (bobot 1-5), rumus LaTeX, passing grade, serta gambar pada soal maupun opsi jawaban.',
   default_duration_minutes: 30,
   categories: [
     { code: 'TWK', name: 'Tes Wawasan Kebangsaan', passing_grade: 65 },
@@ -23,6 +45,7 @@ export const SAMPLE_JSON_TEMPLATE = {
   questions: [
     {
       category_code: 'TWK',
+      topic: 'Empat Konsensus Kebangsaan',
       scoring_type: 'STANDARD',
       correct_score: 5,
       wrong_score: 0,
@@ -38,23 +61,28 @@ export const SAMPLE_JSON_TEMPLATE = {
     },
     {
       category_code: 'TIU',
+      topic: 'Figural - Serial',
       scoring_type: 'STANDARD',
       correct_score: 5,
       wrong_score: 0,
-      question: 'Jika 4x - 5 = 19, maka nilai x + 4 adalah...',
+      question:
+        'Perhatikan urutan bentuk berwarna biru berikut. Pilihan gambar yang tepat untuk mengisi kotak (?) adalah...',
+      image_url: SAMPLE_SHAPE_STEM_SVG,
       options: [
-        { label: 'A', text: '8', is_correct: false },
-        { label: 'B', text: '9', is_correct: false },
-        { label: 'C', text: '10', is_correct: true },
-        { label: 'D', text: '11', is_correct: false },
-        { label: 'E', text: '12', is_correct: false },
+        { label: 'A', text: 'Segitiga biru', image_url: SAMPLE_OPT_TRIANGLE_BLUE, is_correct: true },
+        { label: 'B', text: 'Lingkaran biru', image_url: SAMPLE_OPT_CIRCLE_BLUE, is_correct: false },
+        { label: 'C', text: 'Persegi oranye', image_url: SAMPLE_OPT_SQUARE_ORANGE, is_correct: false },
+        { label: 'D', text: 'Belah ketupat hijau', image_url: SAMPLE_OPT_DIAMOND_GREEN, is_correct: false },
       ],
-      explanation: '4x = 24 sehingga x = 6. Maka x + 4 = 10.',
+      explanation:
+        'Contoh soal bergambar: field image_url bisa dipasang pada pertanyaan sekaligus di masing-masing opsi jawaban (boleh URL https://... atau Data URL data:image/...).',
     },
     {
       category_code: 'TKP',
+      topic: 'Pelayanan Publik',
       scoring_type: 'WEIGHTED_OPTION',
-      question: 'Seorang pemohon layanan datang membawa berkas yang belum lengkap dan tampak kebingungan. Sikap Anda adalah...',
+      question:
+        'Seorang pemohon layanan datang membawa berkas yang belum lengkap dan tampak kebingungan. Sikap Anda adalah...',
       options: [
         { label: 'A', text: 'Menolaknya langsung dan memintanya pulang', score_weight: 1 },
         { label: 'B', text: 'Menyuruhnya membaca papan pengumuman sendiri', score_weight: 2 },
@@ -114,8 +142,14 @@ export function buildSampleXlsxWorkbook(): XLSX.WorkBook {
       correct_score: 5,
       wrong_score: 0,
       passing_grade: 65,
-      explanation: 'Sesuai Pasal 24C ayat (1) UUD 1945, Mahkamah Konstitusi berwenang menguji UU terhadap UUD 1945.',
+      explanation:
+        'Sesuai Pasal 24C ayat (1) UUD 1945, Mahkamah Konstitusi berwenang menguji UU terhadap UUD 1945.',
       image_url: '',
+      option_a_image: '',
+      option_b_image: '',
+      option_c_image: '',
+      option_d_image: '',
+      option_e_image: '',
     },
     {
       exam_group: 'CPNS SKD',
@@ -136,6 +170,11 @@ export function buildSampleXlsxWorkbook(): XLSX.WorkBook {
       passing_grade: 80,
       explanation: '$2x = 8 \\Rightarrow x = 4$, maka $3(4) - 2 = 10$.',
       image_url: '',
+      option_a_image: '',
+      option_b_image: '',
+      option_c_image: '',
+      option_d_image: '',
+      option_e_image: '',
     },
     {
       exam_group: 'CPNS SKD',
@@ -156,6 +195,11 @@ export function buildSampleXlsxWorkbook(): XLSX.WorkBook {
       passing_grade: 166,
       explanation: 'Opsi E bernilai 5 karena mengutamakan kolaborasi dan pencapaian target tim.',
       image_url: '',
+      option_a_image: '',
+      option_b_image: '',
+      option_c_image: '',
+      option_d_image: '',
+      option_e_image: '',
     },
     {
       exam_group: 'CPNS SKB',
@@ -176,6 +220,11 @@ export function buildSampleXlsxWorkbook(): XLSX.WorkBook {
       passing_grade: '',
       explanation: 'Parameterized queries memisahkan struktur kueri SQL dari data input pengguna.',
       image_url: '',
+      option_a_image: '',
+      option_b_image: '',
+      option_c_image: '',
+      option_d_image: '',
+      option_e_image: '',
     },
     {
       exam_group: 'UTBK-SNBT',
@@ -196,51 +245,86 @@ export function buildSampleXlsxWorkbook(): XLSX.WorkBook {
       passing_grade: '',
       explanation: '$g(2) = 2^2 + 1 = 5$, kemudian $f(5) = 3(5) - 4 = 11$.',
       image_url: '',
+      option_a_image: '',
+      option_b_image: '',
+      option_c_image: '',
+      option_d_image: '',
+      option_e_image: '',
     },
     {
       exam_group: 'Tes IQ',
-      category: 'IQ-NUM',
+      category: 'IQ-FIG',
       sub_category: '',
-      topic: 'Deret Bertingkat',
+      topic: 'Serial Gambar',
       scoring_type: 'STANDARD',
-      question: 'Angka yang tepat untuk melengkapi deret $3, 6, 11, 18, 27, \\dots$ adalah...',
-      option_a: '34',
-      option_b: '36',
-      option_c: '38',
-      option_d: '40',
-      option_e: '42',
-      correct_option: 'C',
+      question:
+        'Perhatikan urutan bentuk berwarna biru (lingkaran -> persegi -> ...). Bentuk warna biru berikutnya yang tepat adalah...',
+      option_a: 'Segitiga biru',
+      option_b: 'Lingkaran biru',
+      option_c: 'Persegi oranye',
+      option_d: 'Belah ketupat hijau',
+      option_e: '',
+      correct_option: 'A',
       option_weights: '',
       correct_score: 1,
       wrong_score: 0,
       passing_grade: '',
-      explanation: 'Selisih bertingkat (+3, +5, +7, +9, +11), sehingga suku berikutnya $27 + 11 = 38$.',
-      image_url: '',
+      explanation:
+        'Pola seri mempertahankan warna biru dengan bangun berbeda. Kolom image_url dan option_a_image–option_e_image dapat diisi URL (https://...) atau Data URL (data:image/...).',
+      image_url: SAMPLE_SHAPE_STEM_SVG,
+      option_a_image: SAMPLE_OPT_TRIANGLE_BLUE,
+      option_b_image: SAMPLE_OPT_CIRCLE_BLUE,
+      option_c_image: SAMPLE_OPT_SQUARE_ORANGE,
+      option_d_image: SAMPLE_OPT_DIAMOND_GREEN,
+      option_e_image: '',
     },
   ];
 
   const sheet = XLSX.utils.json_to_sheet(rows);
   sheet['!cols'] = [
-    { wch: 15 },
-    { wch: 12 },
-    { wch: 14 },
-    { wch: 18 },
-    { wch: 52 },
-    { wch: 24 },
-    { wch: 24 },
-    { wch: 24 },
-    { wch: 24 },
-    { wch: 30 },
-    { wch: 14 },
-    { wch: 24 },
-    { wch: 13 },
-    { wch: 12 },
-    { wch: 14 },
-    { wch: 45 },
-    { wch: 20 },
+    { wch: 14 }, // exam_group
+    { wch: 12 }, // category
+    { wch: 14 }, // sub_category
+    { wch: 24 }, // topic
+    { wch: 16 }, // scoring_type
+    { wch: 52 }, // question
+    { wch: 24 }, // option_a
+    { wch: 24 }, // option_b
+    { wch: 24 }, // option_c
+    { wch: 24 }, // option_d
+    { wch: 28 }, // option_e
+    { wch: 14 }, // correct_option
+    { wch: 24 }, // option_weights
+    { wch: 13 }, // correct_score
+    { wch: 12 }, // wrong_score
+    { wch: 14 }, // passing_grade
+    { wch: 45 }, // explanation
+    { wch: 28 }, // image_url
+    { wch: 24 }, // option_a_image
+    { wch: 24 }, // option_b_image
+    { wch: 24 }, // option_c_image
+    { wch: 24 }, // option_d_image
+    { wch: 24 }, // option_e_image
   ];
+
+  const guideRows = [
+    { Kolom: 'exam_group', Wajib: 'Opsional', Keterangan: 'Jenis ujian, misal: CPNS SKD, CPNS SKB, UTBK-SNBT, atau Tes IQ.' },
+    { Kolom: 'category', Wajib: 'Wajib', Keterangan: 'Kode/nama subtes (misal TWK, TIU, TKP, SKB-TI, PK, IQ-FIG).' },
+    { Kolom: 'topic', Wajib: 'Opsional', Keterangan: 'Sub-materi / kisi-kisi untuk analitik kelemahan di Scorecard.' },
+    { Kolom: 'scoring_type', Wajib: 'Opsional', Keterangan: 'STANDARD (benar/salah) atau WEIGHTED_OPTION (bobot 1-5 seperti TKP).' },
+    { Kolom: 'question', Wajib: 'Wajib', Keterangan: 'Teks soal. Mendukung rumus matematika LaTeX: $x^2 + 1$ atau $$\\frac{a}{b}$$.' },
+    { Kolom: 'option_a s/d option_e', Wajib: 'Min 2 opsi', Keterangan: 'Teks pilihan jawaban. Boleh dikosongkan jika opsi sudah memiliki gambar di option_x_image.' },
+    { Kolom: 'correct_option', Wajib: 'Jika STANDARD', Keterangan: 'Huruf kunci jawaban benar (A, B, C, D, atau E).' },
+    { Kolom: 'option_weights', Wajib: 'Jika WEIGHTED_OPTION', Keterangan: 'Bobot nilai tiap opsi, format: A:1|B:2|C:3|D:4|E:5.' },
+    { Kolom: 'image_url', Wajib: 'Opsional', Keterangan: 'Gambar soal: isi URL (https://.../img.png) atau Data URL (data:image/...). Gambar mengambang di Excel tidak terbaca; untuk gambar lokal paling mudah unggah/Ctrl+V di Editor Soal setelah import.' },
+    { Kolom: 'option_a_image s/d option_e_image', Wajib: 'Opsional', Keterangan: 'Gambar masing-masing opsi A-E (cocok untuk soal Figural / Tes IQ). Isi URL (https://...) atau Data URL (data:image/...), atau unggah langsung di Editor Soal setelah import.' },
+  ];
+  const guideSheet = XLSX.utils.json_to_sheet(guideRows);
+  guideSheet['!cols'] = [{ wch: 30 }, { wch: 18 }, { wch: 90 }];
+
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, sheet, 'BankSoal');
+  XLSX.utils.book_append_sheet(wb, guideSheet, 'Panduan');
   return wb;
 }
 
@@ -267,6 +351,9 @@ export async function exportPackageAsJson(packageId: string): Promise<string> {
     package_title: pkg.title,
     description: pkg.description,
     default_duration_minutes: pkg.defaultDurationMinutes,
+    ...(pkg.cumulativePassingGrade !== undefined && pkg.cumulativePassingGrade !== null
+      ? { cumulative_passing_grade: pkg.cumulativePassingGrade }
+      : {}),
     categories: pkg.categoryRules.map((r) => ({
       code: r.categoryCode,
       name: r.categoryName,
@@ -284,8 +371,18 @@ export async function exportPackageAsJson(packageId: string): Promise<string> {
         ...(q.imageUrl ? { image_url: q.imageUrl } : {}),
         options: q.options.map((opt) =>
           q.scoringType === 'WEIGHTED_OPTION'
-            ? { label: opt.label, text: opt.text, score_weight: opt.scoreWeight ?? 0 }
-            : { label: opt.label, text: opt.text, is_correct: Boolean(opt.isCorrect) }
+            ? {
+                label: opt.label,
+                text: opt.text,
+                ...(opt.imageUrl ? { image_url: opt.imageUrl } : {}),
+                score_weight: opt.scoreWeight ?? 0,
+              }
+            : {
+                label: opt.label,
+                text: opt.text,
+                ...(opt.imageUrl ? { image_url: opt.imageUrl } : {}),
+                is_correct: Boolean(opt.isCorrect),
+              }
         ),
         explanation: q.explanation,
       };
