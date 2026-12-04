@@ -1,5 +1,6 @@
 import Papa from 'papaparse';
 import type { QuestionOption, ScoringType, SourceFormat } from '../../db/types';
+import { SINGLE_IMAGE_FILENAME_RE } from './localImages';
 import {
   buildCategorySummary,
   suggestDefaultDurationMinutes,
@@ -78,16 +79,27 @@ export function parseTabularRows(
 
     const rawCategory = (row.category || row.category_code || '').trim();
     const rawSubCategory = (row.sub_category || '').trim();
-    const stem = (row.question || row.stem || '').trim();
+    let stem = (row.question || row.stem || '').trim();
+    let imageUrl = (row.image_url || row.image || '').trim() || undefined;
 
     if (!rawCategory) {
       errors.push({ rowNumber, field: 'category', message: 'Kolom category wajib diisi.' });
       return;
     }
 
-    if (!stem) {
+    // Deteksi ramah jika pengguna menaruh nama file gambar (misal fig_001_soal.png) langsung di kolom question
+    if (!imageUrl && SINGLE_IMAGE_FILENAME_RE.test(stem)) {
+      imageUrl = stem;
+      stem = 'Perhatikan gambar berikut. Pilih jawaban yang paling tepat.';
+    }
+
+    if (!stem && !imageUrl) {
       errors.push({ rowNumber, field: 'question', message: 'Kolom question (teks soal) wajib diisi.' });
       return;
+    }
+
+    if (!stem && imageUrl) {
+      stem = 'Perhatikan gambar berikut. Pilih jawaban yang paling tepat.';
     }
 
     const parentCode = rawSubCategory ? rawCategory.toUpperCase() : null;
@@ -111,9 +123,16 @@ export function parseTabularRows(
     const optionKeys = ['a', 'b', 'c', 'd', 'e'] as const;
     const rawOptions: Array<{ label: string; text: string; imageUrl?: string }> = [];
     for (const key of optionKeys) {
-      const text = (row[`option_${key}`] || '').trim();
-      const optImage =
+      let text = (row[`option_${key}`] || '').trim();
+      let optImage =
         (row[`option_${key}_image`] || row[`option_${key}_image_url`] || '').trim() || undefined;
+
+      // Deteksi ramah jika pengguna menaruh nama file gambar (misal fig_001_a.png) langsung di kolom option_a..e
+      if (!optImage && SINGLE_IMAGE_FILENAME_RE.test(text)) {
+        optImage = text;
+        text = '';
+      }
+
       if (text || optImage) {
         rawOptions.push({ label: key.toUpperCase(), text, imageUrl: optImage });
       }
@@ -218,7 +237,6 @@ export function parseTabularRows(
       }));
     }
 
-    const imageUrl = (row.image_url || row.image || '').trim() || undefined;
     const topic = (row.topic || row.sub_topic || row.materi || '').trim() || undefined;
 
     questions.push({

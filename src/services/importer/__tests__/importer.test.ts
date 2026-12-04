@@ -1,9 +1,11 @@
+import JSZip from 'jszip';
 import * as XLSX from 'xlsx';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { clearAllDatabaseData, db } from '../../../db/database';
 import { parseCsvQuestions } from '../csvParser';
 import { commitImport } from '../importService';
 import { parseJsonQuestions } from '../jsonParser';
+import { collectPendingLocalImages, resolveDraftImagesFromLookup } from '../localImages';
 import { suggestDefaultDurationMinutes } from '../schemas';
 import {
   buildSampleXlsxWorkbook,
@@ -11,6 +13,7 @@ import {
   SAMPLE_JSON_TEMPLATE,
 } from '../templates';
 import { parseXlsxQuestions } from '../xlsxParser';
+import { parseZipQuestions } from '../zipParser';
 
 describe('importer (CSV & JSON)', () => {
   beforeEach(async () => {
@@ -164,5 +167,46 @@ CPNS,TWK,STANDARD,"Soal valid",Benar,Salah,A,`;
     expect(suggestDefaultDurationMinutes('CPNS SKB', 100, ['SKB-ASN'])).toBe(90);
     expect(suggestDefaultDurationMinutes('UTBK-SNBT', 155, ['PU', 'PPU', 'PBM', 'PK', 'LBI', 'LBE', 'PM'])).toBe(195);
     expect(suggestDefaultDurationMinutes('Tes IQ', 40, ['IQ-LOG', 'IQ-NUM', 'IQ-FIG'])).toBe(30);
+  });
+
+  it('auto-detects bare image filenames in CSV & resolves all local images inside a ZIP archive', async () => {
+    const bareCsv = `exam_group,category,scoring_type,question,option_a,option_b,correct_option
+Tes IQ,IQ-FIG,STANDARD,fig_001_soal.png,fig_001_a.png,fig_001_b.png,A`;
+
+    const csvDraft = parseCsvQuestions(bareCsv, 'iq.csv');
+    expect(csvDraft.errors).toHaveLength(0);
+    expect(csvDraft.questions[0].imageUrl).toBe('fig_001_soal.png');
+    expect(csvDraft.questions[0].options[0].imageUrl).toBe('fig_001_a.png');
+    expect(collectPendingLocalImages(csvDraft)).toEqual([
+      'fig_001_a.png',
+      'fig_001_b.png',
+      'fig_001_soal.png',
+    ]);
+
+    // Resolve via lookup map
+    const lookup = new Map<string, string>([
+      ['fig_001_soal.png', 'data:image/png;base64,AAA'],
+      ['fig_001_a.png', 'data:image/png;base64,BBB'],
+      ['fig_001_b.png', 'data:image/png;base64,CCC'],
+    ]);
+    const resolved = resolveDraftImagesFromLookup(csvDraft, lookup);
+    expect(resolved.resolvedCount).toBe(3);
+    expect(resolved.remaining).toHaveLength(0);
+
+    // Resolve directly from a real ZIP archive containing CSV + gambar/*.png
+    const zip = new JSZip();
+    zip.file('iq.csv', bareCsv);
+    const pngTiny = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    zip.file('gambar/fig_001_soal.png', pngTiny);
+    zip.file('gambar/fig_001_a.png', pngTiny);
+    zip.file('gambar/fig_001_b.png', pngTiny);
+    const zipArr = await zip.generateAsync({ type: 'uint8array' });
+
+    const zipDraft = await parseZipQuestions(zipArr, 'paket-iq.zip');
+    expect(zipDraft.sourceFormat).toBe('ZIP');
+    expect(zipDraft.errors).toHaveLength(0);
+    expect(collectPendingLocalImages(zipDraft)).toHaveLength(0);
+    expect(zipDraft.questions[0].imageUrl).toContain('data:image/png;base64,');
+    expect(zipDraft.questions[0].options[0].imageUrl).toContain('data:image/png;base64,');
   });
 });

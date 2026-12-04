@@ -3,7 +3,7 @@ import type { CpnsFormationPresetId } from '../constants/cpns2026';
 export type ScoringType = 'STANDARD' | 'WEIGHTED_OPTION';
 export type SessionMode = 'PACKAGE' | 'CUSTOM';
 export type SessionStatus = 'IN_PROGRESS' | 'SUBMITTED';
-export type SourceFormat = 'JSON' | 'CSV' | 'XLSX' | 'DEMO' | 'MANUAL';
+export type SourceFormat = 'JSON' | 'CSV' | 'XLSX' | 'ZIP' | 'DEMO' | 'MANUAL';
 
 export interface ExamGroup {
   id: string;

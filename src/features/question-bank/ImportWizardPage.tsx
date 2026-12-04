@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -8,10 +8,18 @@ import {
   FileJson,
   FileSpreadsheet,
   FileUp,
+  FolderOpen,
+  ImageIcon,
+  ImagePlus,
   PlayCircle,
   UploadCloud,
 } from 'lucide-react';
-import { commitImport, previewImportFile } from '../../services/importer/importService';
+import { commitImport, previewImportFiles } from '../../services/importer/importService';
+import {
+  attachLocalImageFilesToDraft,
+  collectPendingLocalImages,
+  isLocalImageRef,
+} from '../../services/importer/localImages';
 import type { DraftImportPackage } from '../../services/importer/schemas';
 import {
   downloadTemplateCsv,
@@ -32,10 +40,13 @@ type Step = 1 | 2 | 3;
 export function ImportWizardPage() {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const folderInputRef = useRef<HTMLInputElement>(null);
+  const imageFilesInputRef = useRef<HTMLInputElement>(null);
 
   const [step, setStep] = useState<Step>(1);
   const [dragging, setDragging] = useState(false);
   const [parsing, setParsing] = useState(false);
+  const [attachingImages, setAttachingImages] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [draft, setDraft] = useState<DraftImportPackage | null>(null);
@@ -48,10 +59,33 @@ export function ImportWizardPage() {
     null
   );
 
-  const processFile = async (file: File) => {
+  const pendingLocalImages = useMemo(
+    () => (draft ? collectPendingLocalImages(draft) : []),
+    [draft]
+  );
+
+  const previewQuestions = useMemo(() => {
+    if (!draft) return [];
+    const indexed = draft.questions.map((q, idx) => ({ q, idx }));
+    const firstFive = indexed.slice(0, 5);
+    const hasImgInFirstFive = firstFive.some(
+      ({ q }) => Boolean(q.imageUrl) || q.options.some((o) => Boolean(o.imageUrl))
+    );
+    if (hasImgInFirstFive || indexed.length <= 5) return firstFive;
+
+    const imageOnes = indexed
+      .slice(5)
+      .filter(({ q }) => Boolean(q.imageUrl) || q.options.some((o) => Boolean(o.imageUrl)))
+      .slice(0, 2);
+    if (imageOnes.length === 0) return firstFive;
+    return [...indexed.slice(0, 3), ...imageOnes];
+  }, [draft]);
+
+  const processFiles = async (fileList: File[]) => {
+    if (fileList.length === 0) return;
     setParsing(true);
     try {
-      const preview = await previewImportFile(file);
+      const preview = await previewImportFiles(fileList);
       setDraft(preview);
       setPackageTitle(preview.packageTitle);
       setExamGroupName(preview.examGroupName);
@@ -63,12 +97,18 @@ export function ImportWizardPage() {
       setPassingGrades(pgInit);
       setStep(2);
 
+      const pending = collectPendingLocalImages(preview);
       if (preview.questions.length === 0) {
         toast.error('File tidak memiliki soal valid', 'Periksa daftar error di bawah untuk memperbaiki format file.');
       } else if (preview.errors.length > 0) {
         toast.warning(
           `Terbaca ${preview.questions.length} soal valid dengan ${preview.errors.length} peringatan`,
           'Kamu bisa memperbaiki file terlebih dahulu atau hanya menyimpan soal yang valid.'
+        );
+      } else if (pending.length > 0) {
+        toast.info(
+          `Terbaca ${preview.questions.length} soal · ${pending.length} gambar lokal perlu dilampirkan`,
+          'Klik "Pilih Folder Gambar" di bawah untuk memasangkan semua gambar otomatis.'
         );
       } else {
         toast.success('File berhasil divalidasi', `${preview.questions.length} soal siap disimpan ke Bank Soal.`);
@@ -80,10 +120,39 @@ export function ImportWizardPage() {
     }
   };
 
+  const handleAttachLocalImages = async (files: File[]) => {
+    if (!draft || files.length === 0) return;
+    setAttachingImages(true);
+    try {
+      const res = await attachLocalImageFilesToDraft(draft, files);
+      setDraft(res.draft);
+      if (res.resolvedCount > 0 && res.remaining.length === 0) {
+        toast.success(
+          `Semua ${res.resolvedCount} gambar berhasil dipasangkan!`,
+          'Seluruh gambar sudah dikompres dan siap tersimpan 100% offline.'
+        );
+      } else if (res.resolvedCount > 0) {
+        toast.info(
+          `${res.resolvedCount} gambar dipasangkan`,
+          `Masih ada ${res.remaining.length} file gambar yang belum ditemukan.`
+        );
+      } else {
+        toast.warning(
+          'Tidak ada nama file yang cocok',
+          'Pastikan nama file gambar sesuai dengan yang tertulis di file soal (contoh: fig_001_soal.png).'
+        );
+      }
+    } catch (err) {
+      toast.error('Gagal memasangkan gambar', err instanceof Error ? err.message : 'Terjadi kesalahan.');
+    } finally {
+      setAttachingImages(false);
+    }
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      void processFile(file);
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    if (files.length > 0) {
+      void processFiles(files);
     }
     e.target.value = '';
   };
@@ -91,9 +160,9 @@ export function ImportWizardPage() {
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) {
-      void processFile(file);
+    const files = e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+    if (files.length > 0) {
+      void processFiles(files);
     }
   };
 
@@ -114,6 +183,18 @@ export function ImportWizardPage() {
 
   const handleCommit = async () => {
     if (!draft || draft.questions.length === 0) return;
+
+    if (pendingLocalImages.length > 0) {
+      const proceed = await confirmDialog({
+        title: `${pendingLocalImages.length} Gambar Lokal Belum Dilampirkan`,
+        description:
+          'Beberapa soal masih merujuk ke nama file gambar lokal yang belum dilampirkan sehingga gambarnya tidak akan muncul saat ujian. Klik "Lampirkan Dulu" untuk memilih folder gambar, atau lanjutkan simpan sekarang.',
+        variant: 'warning',
+        confirmText: 'Tetap Simpan Tanpa Gambar',
+        cancelText: 'Lampirkan Dulu',
+      });
+      if (!proceed) return;
+    }
 
     if (draft.errors.length > 0) {
       const proceed = await confirmDialog({
@@ -179,10 +260,10 @@ export function ImportWizardPage() {
             Kembali ke Bank Soal
           </button>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-obs-text">
-            Import Soal (Excel / CSV / JSON)
+            Import Soal (ZIP / Excel / CSV / JSON)
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-obs-text-secondary">
-            Unggah file bank soal dalam format .xlsx, .csv, atau .json. Mendukung rumus LaTeX ($...$), bobot poin 1–5 (TKP), dan sistem minus.
+            Unggah file .xlsx, .csv, .json, atau arsip .zip (berisi file soal + folder gambar). Mendukung rumus LaTeX ($...$), bobot TKP 1–5, dan gambar pada soal maupun opsi A–E.
           </p>
         </div>
       </div>
@@ -239,18 +320,22 @@ export function ImportWizardPage() {
                   <UploadCloud className="h-7 w-7" />
                 </div>
                 <p className="mt-4 text-base font-semibold text-slate-900 dark:text-obs-text">
-                  {parsing ? 'Memproses & memvalidasi file...' : 'Seret file .xlsx, .csv, atau .json ke sini'}
+                  {parsing
+                    ? 'Memproses & memvalidasi file...'
+                    : 'Seret file .zip, .xlsx, .csv, atau .json ke sini'}
                 </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-obs-text-secondary">
-                  atau klik untuk memilih file dari komputer / HP kamu (diproses 100% lokal di browser)
+                <p className="mt-1 max-w-md text-xs text-slate-500 dark:text-obs-text-secondary">
+                  Bisa langsung seret 1 arsip <strong>.zip</strong> (file soal + folder gambar) atau pilih file soal
+                  beserta gambarnya sekaligus — diproses 100% lokal di browser.
                 </p>
                 <Button className="mt-5" size="sm" loading={parsing} icon={<FileUp className="h-4 w-4" />}>
-                  Pilih File Excel / CSV / JSON
+                  Pilih File (ZIP / Excel / CSV / JSON)
                 </Button>
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".xlsx,.xls,.csv,.json,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                  multiple
+                  accept=".zip,.xlsx,.xls,.csv,.json,application/zip,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,image/*"
                   onChange={handleFileChange}
                   className="hidden"
                 />
@@ -313,10 +398,10 @@ export function ImportWizardPage() {
                     Opsi bergambar boleh tanpa teks.
                   </li>
                   <li>
-                    <strong className="dark:text-obs-text">Gambar Lokal (100% Offline):</strong> gambar mengambang di
-                    sheet Excel tidak terbaca otomatis — untuk gambar dari komputer, import dulu teks soalnya lalu
-                    unggah atau <kbd className="rounded border border-slate-200 px-1 dark:border-obs-border">Ctrl+V</kbd>{' '}
-                    di <strong>Editor Soal</strong>.
+                    <strong className="dark:text-obs-text">Punya Banyak Gambar Lokal?</strong> Tulis cukup nama filenya
+                    (misal <code>fig_001_soal.png</code>) di kolom <code>image_url</code> / <code>option_a_image</code>,
+                    lalu unggah sebagai <strong>1 file .zip</strong> (berisi CSV/Excel + folder gambar),{' '}
+                    <strong>atau</strong> pilih folder gambarnya di langkah Validasi (Step 2) untuk dipasangkan otomatis!
                   </li>
                 </ul>
               </div>
@@ -370,6 +455,79 @@ export function ImportWizardPage() {
               </CardContent>
             </Card>
           </div>
+
+          {/* Local Image Folder / Multi-File Matcher Card */}
+          {pendingLocalImages.length > 0 && (
+            <Card className="border-amber-300 bg-amber-50/70 dark:border-[#F59E0B]/40 dark:bg-[#F59E0B]/8">
+              <CardContent className="space-y-3 p-4 sm:p-5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-white text-amber-600 dark:border-[#F59E0B]/35 dark:bg-obs-card dark:text-obs-amber">
+                      <ImageIcon className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-semibold text-amber-950 dark:text-obs-text">
+                        Terdeteksi {pendingLocalImages.length} file gambar lokal belum terlampir
+                      </h3>
+                      <p className="mt-0.5 text-xs leading-relaxed text-amber-900/80 dark:text-obs-text-secondary">
+                        File soal merujuk pada nama file lokal (contoh:{' '}
+                        <code className="rounded bg-white/80 px-1 py-0.5 text-[11px] dark:bg-obs-elevated dark:text-obs-text">
+                          {pendingLocalImages.slice(0, 3).join(', ')}
+                        </code>
+                        {pendingLocalImages.length > 3 ? ` +${pendingLocalImages.length - 3} lainnya` : ''}). Pilih
+                        folder gambar atau blok seluruh file gambarnya agar otomatis dipasangkan ke setiap soal & opsi.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <Button
+                      size="sm"
+                      loading={attachingImages}
+                      icon={<FolderOpen className="h-4 w-4" />}
+                      onClick={() => folderInputRef.current?.click()}
+                    >
+                      Pilih Folder Gambar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      loading={attachingImages}
+                      icon={<ImagePlus className="h-4 w-4" />}
+                      onClick={() => imageFilesInputRef.current?.click()}
+                    >
+                      Pilih File Gambar
+                    </Button>
+                  </div>
+                </div>
+
+                <input
+                  ref={folderInputRef}
+                  type="file"
+                  multiple
+                  {...({ webkitdirectory: '', directory: '' } as Record<string, string>)}
+                  onChange={(e) => {
+                    const files = e.target.files ? Array.from(e.target.files) : [];
+                    if (files.length > 0) void handleAttachLocalImages(files);
+                    e.target.value = '';
+                  }}
+                  className="hidden"
+                />
+                <input
+                  ref={imageFilesInputRef}
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  onChange={(e) => {
+                    const files = e.target.files ? Array.from(e.target.files) : [];
+                    if (files.length > 0) void handleAttachLocalImages(files);
+                    e.target.value = '';
+                  }}
+                  className="hidden"
+                />
+              </CardContent>
+            </Card>
+          )}
 
           {draft.errors.length > 0 && (
             <AlertBanner
@@ -509,13 +667,14 @@ export function ImportWizardPage() {
                 </h2>
               </CardHeader>
               <CardContent className="divide-y divide-slate-100 dark:divide-obs-border-subtle">
-                {draft.questions.slice(0, 5).map((q, idx) => (
+                {previewQuestions.map(({ q, idx }) => (
                   <div key={idx} className="space-y-2 py-4 first:pt-0 last:pb-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="tabular-nums-mono text-xs font-bold text-slate-400 dark:text-obs-text-muted">
                         #{idx + 1}
                       </span>
                       <Badge variant="primary">{q.categoryName}</Badge>
+                      {q.topic && <Badge variant="neutral">{q.topic}</Badge>}
                       <Badge variant={q.scoringType === 'WEIGHTED_OPTION' ? 'warning' : 'neutral'}>
                         {q.scoringType === 'WEIGHTED_OPTION'
                           ? 'Bobot Opsi (TKP)'
@@ -527,7 +686,15 @@ export function ImportWizardPage() {
                       text={q.stem}
                       className="text-sm font-medium text-slate-900 dark:text-obs-text"
                     />
-                    {q.imageUrl && <QuestionImage src={q.imageUrl} compact />}
+                    {q.imageUrl &&
+                      (isLocalImageRef(q.imageUrl) ? (
+                        <div className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs text-amber-800 dark:border-[#F59E0B]/35 dark:bg-[#F59E0B]/10 dark:text-obs-amber">
+                          <ImageIcon className="h-3.5 w-3.5" />
+                          Menunggu file gambar: <code>{q.imageUrl}</code>
+                        </div>
+                      ) : (
+                        <QuestionImage src={q.imageUrl} compact />
+                      ))}
                     <div className="grid gap-1.5 sm:grid-cols-2">
                       {q.options.map((opt) => (
                         <div
@@ -541,13 +708,18 @@ export function ImportWizardPage() {
                           <div className="flex min-w-0 flex-1 items-center gap-2">
                             <strong className="shrink-0">{opt.label}.</strong>
                             <div className="min-w-0 space-y-1">
-                              {opt.imageUrl && (
-                                <img
-                                  src={opt.imageUrl}
-                                  alt={`Gambar opsi ${opt.label}`}
-                                  className="max-h-16 rounded border border-slate-200 bg-white object-contain p-0.5 dark:border-obs-border"
-                                />
-                              )}
+                              {opt.imageUrl &&
+                                (isLocalImageRef(opt.imageUrl) ? (
+                                  <span className="inline-flex items-center gap-1 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-800 dark:border-[#F59E0B]/30 dark:bg-[#F59E0B]/10 dark:text-obs-amber">
+                                    <ImageIcon className="h-3 w-3" /> {opt.imageUrl}
+                                  </span>
+                                ) : (
+                                  <img
+                                    src={opt.imageUrl}
+                                    alt={`Gambar opsi ${opt.label}`}
+                                    className="max-h-16 rounded border border-slate-200 bg-white object-contain p-0.5 dark:border-obs-border"
+                                  />
+                                ))}
                               {opt.text && <RichMathText text={opt.text} />}
                             </div>
                           </div>

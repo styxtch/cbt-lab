@@ -3,11 +3,18 @@ import type { ExamPackage, PackageCategoryRule, Question } from '../../db/types'
 import { categoryRepo } from '../../repositories/categoryRepo';
 import { parseCsvQuestions } from './csvParser';
 import { parseJsonQuestions } from './jsonParser';
-import { parseXlsxQuestions } from './xlsxParser';
+import { attachLocalImageFilesToDraft, IMAGE_EXT_RE } from './localImages';
 import type { DraftImportPackage } from './schemas';
+import { parseXlsxQuestions } from './xlsxParser';
+import { parseZipQuestions } from './zipParser';
 
 export async function previewImportFile(file: File): Promise<DraftImportPackage> {
   const lower = file.name.toLowerCase();
+
+  if (lower.endsWith('.zip')) {
+    const buffer = await file.arrayBuffer();
+    return parseZipQuestions(buffer, file.name);
+  }
 
   if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
     const buffer = await file.arrayBuffer();
@@ -35,11 +42,47 @@ export async function previewImportFile(file: File): Promise<DraftImportPackage>
       {
         rowNumber: 1,
         field: 'file',
-        message: 'Ekstensi file tidak didukung. Gunakan file berformat .xlsx, .csv, atau .json.',
+        message: 'Ekstensi file tidak didukung. Gunakan file berformat .zip, .xlsx, .csv, atau .json.',
       },
     ],
     totalRowsParsed: 0,
   };
+}
+
+/**
+ * Mendukung unggah 1 file (.zip/.xlsx/.csv/.json) ATAU banyak file sekaligus
+ * (1 file soal + kumpulan file gambar lokal PNG/JPG/WebP/SVG).
+ */
+export async function previewImportFiles(files: File[]): Promise<DraftImportPackage> {
+  if (files.length === 1) {
+    return previewImportFile(files[0]);
+  }
+
+  const zipFile = files.find((f) => f.name.toLowerCase().endsWith('.zip'));
+  if (zipFile) {
+    return previewImportFile(zipFile);
+  }
+
+  const dataFile =
+    files.find((f) => /\.(xlsx|xls)$/i.test(f.name)) ??
+    files.find((f) => /\.csv$/i.test(f.name)) ??
+    files.find((f) => /\.json$/i.test(f.name));
+
+  if (!dataFile) {
+    return previewImportFile(files[0]);
+  }
+
+  const draft = await previewImportFile(dataFile);
+  const imageFiles = files.filter(
+    (f) => f !== dataFile && (IMAGE_EXT_RE.test(f.name) || f.type.startsWith('image/'))
+  );
+
+  if (imageFiles.length === 0) {
+    return draft;
+  }
+
+  const attached = await attachLocalImageFilesToDraft(draft, imageFiles);
+  return attached.draft;
 }
 
 export interface CommitImportOverrides {
