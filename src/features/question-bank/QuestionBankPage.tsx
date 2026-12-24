@@ -16,7 +16,6 @@ import {
   Trash2,
 } from 'lucide-react';
 import { db } from '../../db/database';
-import { seedDemoPackages } from '../../db/demoSeed';
 import { packageRepo } from '../../repositories/packageRepo';
 import { exportPackageAsJson } from '../../services/importer/templates';
 import { confirmDialog } from '../../stores/useConfirmStore';
@@ -35,6 +34,7 @@ import { Card, CardContent } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Pagination } from '../../components/ui/Pagination';
 import { Select } from '../../components/ui/Select';
+import { DemoSeedModal } from '../../components/feedback/DemoSeedModal';
 
 const BANK_PAGE_SIZE = 6;
 
@@ -44,7 +44,7 @@ export function QuestionBankPage() {
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<PackageSortOption>('newest');
   const [page, setPage] = useState<number>(1);
-  const [seeding, setSeeding] = useState(false);
+  const [demoModalOpen, setDemoModalOpen] = useState(false);
   const hideDemoPackages = usePreferencesStore((s) => s.hideDemoPackages);
   const setHideDemoPackages = usePreferencesStore((s) => s.setHideDemoPackages);
 
@@ -99,25 +99,6 @@ export function QuestionBankPage() {
     [filteredPackages, safePage]
   );
 
-  const handleLoadDemo = async () => {
-    setSeeding(true);
-    try {
-      const res = await seedDemoPackages();
-      if (res.alreadyExists) {
-        toast.info(
-          'Paket demo sudah ada',
-          'Seluruh paket demo (CPNS SKD, CPNS SKB, UTBK-SNBT & Tes IQ) sudah tersedia di Bank Soal.'
-        );
-      } else {
-        toast.success('Paket demo dimuat', `${res.packagesCreated} paket (${res.questionsCreated} soal) ditambahkan.`);
-      }
-    } catch (err) {
-      toast.error('Gagal memuat paket demo', err instanceof Error ? err.message : 'Terjadi kesalahan.');
-    } finally {
-      setSeeding(false);
-    }
-  };
-
   const handleExport = async (packageId: string) => {
     try {
       const fileName = await exportPackageAsJson(packageId);
@@ -157,9 +138,8 @@ export function QuestionBankPage() {
         <div className="flex shrink-0 flex-wrap gap-2">
           <Button
             variant="secondary"
-            loading={seeding}
             icon={<Sparkles className="h-4 w-4" />}
-            onClick={handleLoadDemo}
+            onClick={() => setDemoModalOpen(true)}
           >
             Muat Paket Demo
           </Button>
@@ -317,7 +297,11 @@ export function QuestionBankPage() {
                 <Button icon={<FileUp className="h-4 w-4" />} onClick={() => navigate('/bank-soal/import')}>
                   Import CSV / JSON
                 </Button>
-                <Button variant="secondary" icon={<Sparkles className="h-4 w-4" />} onClick={handleLoadDemo}>
+                <Button
+                  variant="secondary"
+                  icon={<Sparkles className="h-4 w-4" />}
+                  onClick={() => setDemoModalOpen(true)}
+                >
                   Muat Paket Demo
                 </Button>
               </>
@@ -438,6 +422,8 @@ export function QuestionBankPage() {
           />
         </div>
       )}
+
+      <DemoSeedModal open={demoModalOpen} onClose={() => setDemoModalOpen(false)} />
     </div>
   );
 }

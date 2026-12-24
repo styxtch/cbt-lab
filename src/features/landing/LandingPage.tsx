@@ -15,12 +15,12 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { db } from '../../db/database';
-import { seedDemoPackages } from '../../db/demoSeed';
 import { usePreferencesStore } from '../../stores/usePreferencesStore';
 import { usePwaStore } from '../../stores/usePwaStore';
 import { toast } from '../../stores/useToastStore';
 import { Button } from '../../components/ui/Button';
 import { BrandLogo } from '../../components/ui/BrandLogo';
+import { DemoSeedModal } from '../../components/feedback/DemoSeedModal';
 import { confirmResumeSession, type ResumeExamRouteState } from '../../utils/confirmResumeSession';
 import { formatCountdown } from '../../utils/formatTime';
 import { HeroMiniExam } from './components/HeroMiniExam';
@@ -35,7 +35,7 @@ export function LandingPage() {
   const installPrompt = usePwaStore((s) => s.installPrompt);
   const triggerInstall = usePwaStore((s) => s.triggerInstall);
 
-  const [seeding, setSeeding] = useState(false);
+  const [demoModalOpen, setDemoModalOpen] = useState(false);
 
   const localStatus = useLiveQuery(async () => {
     const [packageCount, completedCount, activeSessions] = await Promise.all([
@@ -75,32 +75,6 @@ export function LandingPage() {
       autoResumeAfterCountdown: true,
     };
     navigate(`/exam/${activeSession.id}`, { state });
-  };
-
-  const handleTryDemo = async () => {
-    setSeeding(true);
-    try {
-      const res = await seedDemoPackages();
-      if (res.alreadyExists) {
-        toast.info(
-          'Paket demo sudah tersedia',
-          'Mengarahkan ke Dashboard untuk langsung mencoba latihan.'
-        );
-      } else {
-        toast.success(
-          '4 Paket demo berhasil dimuat',
-          `${res.packagesCreated} paket (${res.questionsCreated} soal CPNS SKD/SKB, UTBK-SNBT & Tes IQ) siap dicoba.`
-        );
-      }
-      navigate('/dashboard');
-    } catch (err) {
-      toast.error(
-        'Gagal memuat paket demo',
-        err instanceof Error ? err.message : 'Terjadi kesalahan.'
-      );
-    } finally {
-      setSeeding(false);
-    }
   };
 
   return (
@@ -220,9 +194,9 @@ export function LandingPage() {
             </div>
           )}
 
-          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-9">
+          <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-9">
             {/* Hero Copy & CTAs */}
-            <div className="text-center lg:col-span-6 lg:text-left">
+            <div className="text-center lg:col-span-6 lg:pt-4 lg:text-left">
               <Reveal immediate delay={0}>
                 <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3.5 py-1.5 text-xs font-bold text-brand dark:border-brand/35 dark:bg-brand/15 dark:text-brand-tint">
                   <span className="h-2 w-2 rounded-full bg-emerald-500 dark:bg-obs-accent" />
@@ -266,9 +240,8 @@ export function LandingPage() {
                   <Button
                     size="lg"
                     variant="secondary"
-                    loading={seeding}
                     icon={<Play className="h-4 w-4 text-emerald-600 dark:text-obs-accent-tint" />}
-                    onClick={() => void handleTryDemo()}
+                    onClick={() => setDemoModalOpen(true)}
                     className="w-full sm:w-auto"
                   >
                     Coba 4 Paket Demo
@@ -460,7 +433,7 @@ export function LandingPage() {
 
           <div className="grid gap-4 sm:grid-cols-3">
             <Reveal delay={60}>
-              <div className="surface-card h-full rounded-2xl border border-slate-900/8 bg-white p-5 dark:border-white/8 dark:bg-obs-card">
+              <div className="surface-card surface-card-interactive h-full rounded-2xl border border-slate-900/8 bg-white p-5 dark:border-white/8 dark:bg-obs-card">
                 <div className="tabular-nums-mono inline-flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-sm font-extrabold text-white">
                   01
                 </div>
@@ -475,7 +448,7 @@ export function LandingPage() {
             </Reveal>
 
             <Reveal delay={160}>
-              <div className="surface-card h-full rounded-2xl border border-slate-900/8 bg-white p-5 dark:border-white/8 dark:bg-obs-card">
+              <div className="surface-card surface-card-interactive h-full rounded-2xl border border-slate-900/8 bg-white p-5 dark:border-white/8 dark:bg-obs-card">
                 <div className="tabular-nums-mono inline-flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-sm font-extrabold text-white">
                   02
                 </div>
@@ -490,7 +463,7 @@ export function LandingPage() {
             </Reveal>
 
             <Reveal delay={260}>
-              <div className="surface-card h-full rounded-2xl border border-slate-900/8 bg-white p-5 dark:border-white/8 dark:bg-obs-card">
+              <div className="surface-card surface-card-interactive h-full rounded-2xl border border-slate-900/8 bg-white p-5 dark:border-white/8 dark:bg-obs-card">
                 <div className="tabular-nums-mono inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 text-sm font-extrabold text-white dark:bg-obs-accent">
                   03
                 </div>
@@ -603,6 +576,12 @@ export function LandingPage() {
           </div>
         </div>
       </footer>
+
+      <DemoSeedModal
+        open={demoModalOpen}
+        onClose={() => setDemoModalOpen(false)}
+        fromLanding
+      />
     </div>
   );
 }

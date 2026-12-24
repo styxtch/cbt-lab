@@ -2,10 +2,74 @@ import { db, requestPersistentStorage } from './database';
 import { categoryRepo } from '../repositories/categoryRepo';
 import type { ExamPackage, Question } from './types';
 
+export type DemoPackageKey = 'cpns-skd' | 'utbk-snbt' | 'cpns-skb' | 'tes-iq';
+
+export interface DemoPackageCatalogItem {
+  key: DemoPackageKey;
+  title: string;
+  shortTitle: string;
+  badge: string;
+  subtitle: string;
+  questionCount: number;
+  durationMinutes: number;
+}
+
+export const DEMO_PACKAGE_CATALOG: DemoPackageCatalogItem[] = [
+  {
+    key: 'cpns-skd',
+    title: 'Tryout SKD CPNS Demo (TWK, TIU, TKP)',
+    shortTitle: 'CPNS SKD 2026',
+    badge: 'CPNS SKD',
+    subtitle: 'TWK, TIU (termasuk Figural SVG), & TKP bobot 1–5 (KepmenPANRB 674/2026)',
+    questionCount: 15,
+    durationMinutes: 15,
+  },
+  {
+    key: 'cpns-skb',
+    title: 'Tryout SKB CPNS Demo (TI & Manajemen ASN)',
+    shortTitle: 'CPNS SKB 2026',
+    badge: 'CPNS SKB',
+    subtitle: 'Bidang Teknologi Informasi / Pranata Komputer & Manajemen ASN (+5/0)',
+    questionCount: 12,
+    durationMinutes: 20,
+  },
+  {
+    key: 'utbk-snbt',
+    title: 'Tryout UTBK-SNBT Demo (TPS & Literasi)',
+    shortTitle: 'UTBK-SNBT Terbaru',
+    badge: 'UTBK-SNBT',
+    subtitle: '7 Subtes Resmi (TPS & Tes Literasi) + estimasi skor skala 200–1000',
+    questionCount: 14,
+    durationMinutes: 20,
+  },
+  {
+    key: 'tes-iq',
+    title: 'Simulasi Tes IQ Demo (Logika, Numerik & Figural)',
+    shortTitle: 'Tes IQ & Figural',
+    badge: 'Tes IQ',
+    subtitle: 'Logika & Verbal, Deret Numerik, dan Matriks Pola Spasial SVG offline',
+    questionCount: 12,
+    durationMinutes: 15,
+  },
+];
+
 export interface DemoSeedSummary {
   packagesCreated: number;
   questionsCreated: number;
   alreadyExists: boolean;
+  loadedKeys: DemoPackageKey[];
+}
+
+export interface SeedDemoOptions {
+  selectedKeys?: DemoPackageKey[];
+  stepDelayMs?: number;
+  onStepStart?: (key: DemoPackageKey) => void;
+  onStepComplete?: (key: DemoPackageKey, questionsAdded: number) => void;
+  onFinalizing?: () => void;
+}
+
+function waitMs(ms: number): Promise<void> {
+  return ms > 0 ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve();
 }
 
 /**
@@ -167,7 +231,14 @@ const IQ_ROTATION_COUNT_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
   </svg>`
 )}`;
 
-export async function seedDemoPackages(): Promise<DemoSeedSummary> {
+export async function seedDemoPackages(options?: SeedDemoOptions): Promise<DemoSeedSummary> {
+  const requestedKeys: DemoPackageKey[] =
+    options?.selectedKeys && options.selectedKeys.length > 0
+      ? options.selectedKeys
+      : ['cpns-skd', 'utbk-snbt', 'cpns-skb', 'tes-iq'];
+  const requestedSet = new Set<DemoPackageKey>(requestedKeys);
+  const stepDelayMs = options?.stepDelayMs ?? 0;
+
   const existingPackages = await db.packages.toArray();
   const hasCpnsSkdDemo = existingPackages.some(
     (p) => p.title === 'Tryout SKD CPNS Demo (TWK, TIU, TKP)'
@@ -182,21 +253,28 @@ export async function seedDemoPackages(): Promise<DemoSeedSummary> {
     (p) => p.title === 'Simulasi Tes IQ Demo (Logika, Numerik & Figural)'
   );
 
-  if (hasCpnsSkdDemo && hasCpnsSkbDemo && hasUtbkDemo && hasTesIqDemo) {
-    return { packagesCreated: 0, questionsCreated: 0, alreadyExists: true };
+  const needCpnsSkd = requestedSet.has('cpns-skd') && !hasCpnsSkdDemo;
+  const needUtbk = requestedSet.has('utbk-snbt') && !hasUtbkDemo;
+  const needCpnsSkb = requestedSet.has('cpns-skb') && !hasCpnsSkbDemo;
+  const needTesIq = requestedSet.has('tes-iq') && !hasTesIqDemo;
+
+  if (!needCpnsSkd && !needUtbk && !needCpnsSkb && !needTesIq) {
+    return { packagesCreated: 0, questionsCreated: 0, alreadyExists: true, loadedKeys: [] };
   }
 
   let packagesCreated = 0;
   let questionsCreated = 0;
+  const loadedKeys: DemoPackageKey[] = [];
+  const now = Date.now();
 
-  await db.transaction(
-    'rw',
-    [db.examGroups, db.categories, db.packages, db.questions],
-    async () => {
-      const now = Date.now();
-
-      // 1. CPNS SKD Demo Package (selaras kisi-kisi KepmenPANRB 674/2026)
-      if (!hasCpnsSkdDemo) {
+  // 1. CPNS SKD Demo Package (selaras kisi-kisi KepmenPANRB 674/2026)
+  if (needCpnsSkd) {
+    options?.onStepStart?.('cpns-skd');
+    let addedCount = 0;
+    await db.transaction(
+      'rw',
+      [db.examGroups, db.categories, db.packages, db.questions],
+      async () => {
         const cpnsGroup = await categoryRepo.findOrCreateExamGroup(
           'CPNS SKD',
           'Seleksi Kompetensi Dasar CPNS 2026 meliputi TWK, TIU, dan TKP (KepmenPANRB No. 674 Tahun 2026).'
@@ -576,12 +654,24 @@ export async function seedDemoPackages(): Promise<DemoSeedSummary> {
 
         await db.packages.add(cpnsPackage);
         await db.questions.bulkAdd(cpnsQuestions);
-        packagesCreated += 1;
-        questionsCreated += cpnsQuestions.length;
+        addedCount = cpnsQuestions.length;
       }
+    );
+    packagesCreated += 1;
+    questionsCreated += addedCount;
+    loadedKeys.push('cpns-skd');
+    await waitMs(stepDelayMs);
+    options?.onStepComplete?.('cpns-skd', addedCount);
+  }
 
-      // 2. UTBK-SNBT Terbaru Demo Package (7 Subtes Resmi: TPS + Tes Literasi, tanpa minus)
-      if (!hasUtbkDemo) {
+  // 2. UTBK-SNBT Terbaru Demo Package (7 Subtes Resmi: TPS + Tes Literasi, tanpa minus)
+  if (needUtbk) {
+    options?.onStepStart?.('utbk-snbt');
+    let addedCount = 0;
+    await db.transaction(
+      'rw',
+      [db.examGroups, db.categories, db.packages, db.questions],
+      async () => {
         const utbkGroup = await categoryRepo.findOrCreateExamGroup(
           'UTBK-SNBT',
           'Ujian Tulis Berbasis Komputer — Seleksi Nasional Berdasarkan Tes meliputi TPS dan Tes Literasi (tanpa sistem minus).'
@@ -992,12 +1082,24 @@ export async function seedDemoPackages(): Promise<DemoSeedSummary> {
 
         await db.packages.add(utbkPackage);
         await db.questions.bulkAdd(utbkQuestions);
-        packagesCreated += 1;
-        questionsCreated += utbkQuestions.length;
+        addedCount = utbkQuestions.length;
       }
+    );
+    packagesCreated += 1;
+    questionsCreated += addedCount;
+    loadedKeys.push('utbk-snbt');
+    await waitMs(stepDelayMs);
+    options?.onStepComplete?.('utbk-snbt', addedCount);
+  }
 
-      // 3. CPNS SKB Demo Package (Teknologi Informasi / Pranata Komputer & Administrasi / Manajemen ASN)
-      if (!hasCpnsSkbDemo) {
+  // 3. CPNS SKB Demo Package (Teknologi Informasi / Pranata Komputer & Administrasi / Manajemen ASN)
+  if (needCpnsSkb) {
+    options?.onStepStart?.('cpns-skb');
+    let addedCount = 0;
+    await db.transaction(
+      'rw',
+      [db.examGroups, db.categories, db.packages, db.questions],
+      async () => {
         const skbGroup = await categoryRepo.findOrCreateExamGroup(
           'CPNS SKB',
           'Seleksi Kompetensi Bidang CPNS 2026 (bobot benar +5, salah/kosong 0) mencakup Teknologi Informasi / Pranata Komputer dan Administrasi & Manajemen ASN.'
@@ -1301,12 +1403,24 @@ export async function seedDemoPackages(): Promise<DemoSeedSummary> {
 
         await db.packages.add(skbPackage);
         await db.questions.bulkAdd(skbQuestions);
-        packagesCreated += 1;
-        questionsCreated += skbQuestions.length;
+        addedCount = skbQuestions.length;
       }
+    );
+    packagesCreated += 1;
+    questionsCreated += addedCount;
+    loadedKeys.push('cpns-skb');
+    await waitMs(stepDelayMs);
+    options?.onStepComplete?.('cpns-skb', addedCount);
+  }
 
-      // 4. Tes IQ Demo Package (Logika & Verbal, Deret Numerik, Pola Spasial/Figural dengan SVG)
-      if (!hasTesIqDemo) {
+  // 4. Tes IQ Demo Package (Logika & Verbal, Deret Numerik, Pola Spasial/Figural dengan SVG)
+  if (needTesIq) {
+    options?.onStepStart?.('tes-iq');
+    let addedCount = 0;
+    await db.transaction(
+      'rw',
+      [db.examGroups, db.categories, db.packages, db.questions],
+      async () => {
         const iqGroup = await categoryRepo.findOrCreateExamGroup(
           'Tes IQ',
           'Simulasi tes kecerdasan meliputi penalaran logika & verbal, deret numerik, dan pola spasial/figural dengan estimasi skor IQ.'
@@ -1625,12 +1739,19 @@ export async function seedDemoPackages(): Promise<DemoSeedSummary> {
 
         await db.packages.add(iqPackage);
         await db.questions.bulkAdd(iqQuestions);
-        packagesCreated += 1;
-        questionsCreated += iqQuestions.length;
+        addedCount = iqQuestions.length;
       }
-    }
-  );
+    );
+    packagesCreated += 1;
+    questionsCreated += addedCount;
+    loadedKeys.push('tes-iq');
+    await waitMs(stepDelayMs);
+    options?.onStepComplete?.('tes-iq', addedCount);
+  }
 
+  options?.onFinalizing?.();
   await requestPersistentStorage();
-  return { packagesCreated, questionsCreated, alreadyExists: false };
+  await waitMs(stepDelayMs > 0 ? Math.min(220, stepDelayMs) : 0);
+
+  return { packagesCreated, questionsCreated, alreadyExists: false, loadedKeys };
 }

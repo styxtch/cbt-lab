@@ -173,23 +173,11 @@ export function AppLayout() {
         </nav>
 
         {/* Clean Borderless Sidebar Footer */}
-        <div className="space-y-2 p-3 pt-1">
+        <div className="p-3 pt-1">
           <NavLink to="/settings" className={navLinkClass}>
             <Settings className="h-[17px] w-[17px] shrink-0" />
             <span>Pengaturan</span>
           </NavLink>
-          <div className="flex items-center justify-between rounded-[11px] bg-light-elevated/75 px-3 py-2 text-[11px] font-medium text-slate-500 dark:bg-obs-elevated/60 dark:text-obs-text-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-obs-accent" />
-              Penyimpanan Lokal
-            </span>
-            <Link
-              to="/"
-              className="font-semibold text-brand hover:underline dark:text-brand-tint"
-            >
-              Info
-            </Link>
-          </div>
         </div>
       </aside>
 

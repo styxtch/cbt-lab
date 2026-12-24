@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { db } from '../../db/database';
 import type { ExamSession } from '../../db/types';
-import { seedDemoPackages } from '../../db/demoSeed';
 import { sessionRepo } from '../../repositories/sessionRepo';
 import { reconcileExpiredSessions } from '../../services/examEngine';
 import { confirmDialog } from '../../stores/useConfirmStore';
@@ -27,11 +26,12 @@ import { isDemoPackage, sortPackages } from '../../utils/sortPackages';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card, CardContent, CardHeader } from '../../components/ui/Card';
+import { DemoSeedModal } from '../../components/feedback/DemoSeedModal';
 import { ScoreTrendChart } from './ScoreTrendChart';
 
 export function DashboardPage() {
   const navigate = useNavigate();
-  const [seeding, setSeeding] = useState(false);
+  const [demoModalOpen, setDemoModalOpen] = useState(false);
   const hideDemoPackages = usePreferencesStore((s) => s.hideDemoPackages);
   const setHideDemoPackages = usePreferencesStore((s) => s.setHideDemoPackages);
 
@@ -62,31 +62,6 @@ export function DashboardPage() {
       }
     });
   }, []);
-
-  const handleLoadDemo = async () => {
-    setSeeding(true);
-    try {
-      const res = await seedDemoPackages();
-      if (res.alreadyExists) {
-        toast.info(
-          'Paket demo sudah tersedia',
-          'Kamu bisa langsung memulai latihan dari Bank Soal atau Lobby Ujian.'
-        );
-      } else {
-        toast.success(
-          'Paket demo berhasil dimuat',
-          `${res.packagesCreated} paket (${res.questionsCreated} soal CPNS SKD/SKB, UTBK-SNBT & Tes IQ) siap dicoba.`
-        );
-      }
-    } catch (err) {
-      toast.error(
-        'Gagal memuat paket demo',
-        err instanceof Error ? err.message : 'Terjadi kesalahan.'
-      );
-    } finally {
-      setSeeding(false);
-    }
-  };
 
   const handleResumeSession = async (session: ExamSession, knownAnsweredCount?: number) => {
     const ok = await confirmResumeSession(session, knownAnsweredCount);
@@ -176,69 +151,66 @@ export function DashboardPage() {
 
   const isBrandNew = packages.length === 0 && sessions.length === 0;
 
-  if (isBrandNew) {
-    return (
-      <div className="space-y-6">
-        <div className="relative overflow-hidden rounded-[22px] border border-slate-900/8 bg-white/90 p-7 backdrop-blur-md surface-card dark:border-white/8 dark:bg-obs-card/88 sm:p-9">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-12 -top-16 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(59,91,219,0.11)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(59,91,219,0.18)_0%,transparent_70%)]"
-          />
-          <div className="relative z-10">
-            <Badge variant="primary" className="px-3 py-1">
-              <Sparkles className="h-3.5 w-3.5" />
-              Selamat datang di CBT Lab
-            </Badge>
-            <h1 className="mt-4 max-w-2xl text-2xl font-bold tracking-tight text-slate-900 dark:text-obs-text sm:text-3xl">
-              Mulai simulasi ujian{' '}
-              <span className="font-editorial text-[1.08em] text-brand dark:text-brand-tint">
-                pertama kamu
-              </span>{' '}
-              dalam hitungan detik
-            </h1>
-            <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-obs-text-secondary">
-              Semua data soal dan riwayat ujian tersimpan aman secara lokal di perangkatmu (bisa dipakai 100% offline).
-              Kamu bisa langsung mencoba{' '}
-              <strong className="font-semibold text-slate-900 dark:text-obs-text">
-                Paket Demo (CPNS SKD/SKB, UTBK-SNBT &amp; Tes IQ)
-              </strong>{' '}
-              atau mengunggah bank soalmu sendiri dalam format{' '}
-              <strong className="font-semibold text-slate-900 dark:text-obs-text">
-                Excel / CSV / JSON
-              </strong>
-              .
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Button
-                size="lg"
-                loading={seeding}
-                icon={<Sparkles className="h-4 w-4" />}
-                onClick={handleLoadDemo}
-              >
-                Muat Paket Demo (CPNS, UTBK &amp; Tes IQ)
-              </Button>
-              <Button
-                size="lg"
-                variant="secondary"
-                icon={<FileUp className="h-4 w-4" />}
-                onClick={() => navigate('/bank-soal/import')}
-              >
-                Import Soal Excel / CSV / JSON
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const activePct =
     activeSession && activeSession.totalQuestions > 0
       ? Math.round((activeAnsweredCount / activeSession.totalQuestions) * 100)
       : 0;
 
   return (
-    <div className="space-y-5">
+    <>
+      {isBrandNew ? (
+        <div className="space-y-6">
+          <div className="relative overflow-hidden rounded-[22px] border border-slate-900/8 bg-white/90 p-7 backdrop-blur-md surface-card dark:border-white/8 dark:bg-obs-card/88 sm:p-9">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-12 -top-16 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(59,91,219,0.11)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(59,91,219,0.18)_0%,transparent_70%)]"
+            />
+            <div className="relative z-10">
+              <Badge variant="primary" className="px-3 py-1">
+                <Sparkles className="h-3.5 w-3.5" />
+                Selamat datang di CBT Lab
+              </Badge>
+              <h1 className="mt-4 max-w-2xl text-2xl font-bold tracking-tight text-slate-900 dark:text-obs-text sm:text-3xl">
+                Mulai simulasi ujian{' '}
+                <span className="font-editorial text-[1.08em] text-brand dark:text-brand-tint">
+                  pertama kamu
+                </span>{' '}
+                dalam hitungan detik
+              </h1>
+              <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-obs-text-secondary">
+                Semua data soal dan riwayat ujian tersimpan aman secara lokal di perangkatmu (bisa dipakai 100% offline).
+                Kamu bisa langsung mencoba{' '}
+                <strong className="font-semibold text-slate-900 dark:text-obs-text">
+                  Paket Demo (CPNS SKD/SKB, UTBK-SNBT &amp; Tes IQ)
+                </strong>{' '}
+                atau mengunggah bank soalmu sendiri dalam format{' '}
+                <strong className="font-semibold text-slate-900 dark:text-obs-text">
+                  Excel / CSV / JSON
+                </strong>
+                .
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Button
+                  size="lg"
+                  icon={<Sparkles className="h-4 w-4" />}
+                  onClick={() => setDemoModalOpen(true)}
+                >
+                  Muat Paket Demo (CPNS, UTBK &amp; Tes IQ)
+                </Button>
+                <Button
+                  size="lg"
+                  variant="secondary"
+                  icon={<FileUp className="h-4 w-4" />}
+                  onClick={() => navigate('/bank-soal/import')}
+                >
+                  Import Soal Excel / CSV / JSON
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-5">
       {/* Hero Bento Row */}
       <div className={`grid gap-4 ${activeSession ? 'lg:grid-cols-12' : ''}`}>
         {/* Harmonized Hero Welcome Card */}
@@ -645,6 +617,10 @@ export function DashboardPage() {
           </Card>
         </div>
       </div>
-    </div>
+        </div>
+      )}
+
+      <DemoSeedModal open={demoModalOpen} onClose={() => setDemoModalOpen(false)} />
+    </>
   );
 }
