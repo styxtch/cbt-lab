@@ -118,26 +118,17 @@ export function LandingPage() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {!isOnline && (
               <span
                 title="Mode Offline aktif — aplikasi tetap berjalan dari cache lokal."
-                className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/12 px-2.5 py-1 text-[11px] font-bold text-amber-800 dark:text-amber-300"
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/12 px-2.5 py-1 text-[11.5px] font-bold text-amber-800 dark:border-[#F59E0B]/32 dark:bg-[#F59E0B]/14 dark:text-[#FBBF24]"
               >
-                <WifiOff className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Offline</span>
+                <WifiOff className="h-3.5 w-3.5 shrink-0" />
+                <span className="hidden sm:inline">Mode Offline — Tersimpan Lokal</span>
+                <span className="sm:hidden">Offline</span>
               </span>
             )}
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
-              title={theme === 'dark' ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
-              className="flex h-9 w-9 items-center justify-center rounded-[11px] border border-slate-900/10 bg-white text-slate-600 shadow-2xs transition-colors hover:bg-light-elevated hover:text-slate-900 dark:border-white/10 dark:bg-obs-card dark:text-obs-text-secondary dark:shadow-none dark:hover:bg-obs-elevated dark:hover:text-obs-text"
-            >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
 
             {installPrompt && (
               <Button
@@ -145,21 +136,21 @@ export function LandingPage() {
                 variant="secondary"
                 icon={<Download className="h-3.5 w-3.5" />}
                 onClick={() => void handleInstall()}
-                className="hidden sm:inline-flex"
               >
-                Install PWA
+                <span className="hidden sm:inline">Install App</span>
+                <span className="sm:hidden">Install</span>
               </Button>
             )}
 
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={() => navigate('/dashboard')}
-              className="sm:h-9 sm:px-4 sm:text-[13px]"
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
+              title={theme === 'dark' ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
+              className="flex h-[38px] w-[38px] items-center justify-center rounded-[11px] border border-slate-900/10 bg-white text-slate-600 shadow-xs transition-colors hover:bg-light-elevated hover:text-slate-900 dark:border-white/10 dark:bg-obs-card dark:text-obs-text-secondary dark:shadow-none dark:hover:bg-obs-elevated dark:hover:text-obs-text"
             >
-              <span>{isReturningUser ? 'Lanjut ke Dashboard' : 'Buka Dashboard'}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
+              {theme === 'dark' ? <Sun className="h-[17px] w-[17px]" /> : <Moon className="h-[17px] w-[17px]" />}
+            </button>
           </div>
         </div>
       </header>
