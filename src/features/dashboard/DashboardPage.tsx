@@ -179,7 +179,7 @@ export function DashboardPage() {
   if (isBrandNew) {
     return (
       <div className="space-y-6">
-        <div className="relative overflow-hidden rounded-[22px] border border-slate-900/8 bg-white p-7 surface-card dark:border-white/8 dark:bg-obs-card sm:p-9">
+        <div className="relative overflow-hidden rounded-[22px] border border-slate-900/8 bg-white/90 p-7 backdrop-blur-md surface-card dark:border-white/8 dark:bg-obs-card/88 sm:p-9">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-12 -top-16 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(59,91,219,0.11)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(59,91,219,0.18)_0%,transparent_70%)]"
@@ -189,8 +189,12 @@ export function DashboardPage() {
               <Sparkles className="h-3.5 w-3.5" />
               Selamat datang di CBT Lab
             </Badge>
-            <h1 className="mt-4 max-w-2xl text-2xl font-extrabold tracking-tight text-slate-900 dark:text-obs-text sm:text-3xl">
-              Mulai simulasi ujian pertama kamu dalam hitungan detik
+            <h1 className="mt-4 max-w-2xl text-2xl font-bold tracking-tight text-slate-900 dark:text-obs-text sm:text-3xl">
+              Mulai simulasi ujian{' '}
+              <span className="font-editorial text-[1.08em] text-brand dark:text-brand-tint">
+                pertama kamu
+              </span>{' '}
+              dalam hitungan detik
             </h1>
             <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-obs-text-secondary">
               Semua data soal dan riwayat ujian tersimpan aman secara lokal di perangkatmu (bisa dipakai 100% offline).
@@ -239,7 +243,7 @@ export function DashboardPage() {
       <div className={`grid gap-4 ${activeSession ? 'lg:grid-cols-12' : ''}`}>
         {/* Harmonized Hero Welcome Card */}
         <div
-          className={`relative flex min-h-[210px] flex-col justify-between overflow-hidden rounded-[22px] border border-slate-900/8 bg-white p-6 surface-card dark:border-white/8 dark:bg-obs-card sm:p-7 ${
+          className={`relative flex min-h-[210px] flex-col justify-between overflow-hidden rounded-[22px] border border-slate-900/8 bg-white/90 p-6 backdrop-blur-md surface-card dark:border-white/8 dark:bg-obs-card/88 sm:p-7 ${
             activeSession ? 'lg:col-span-7' : ''
           }`}
         >
@@ -255,8 +259,11 @@ export function DashboardPage() {
                 ? `Progres Mingguan · ${sessionsThisWeek} Sesi Selesai`
                 : 'Simulator Latihan CBT · Offline-Ready'}
             </span>
-            <h1 className="mt-3.5 max-w-lg text-2xl font-extrabold leading-snug tracking-tight text-slate-900 dark:text-obs-text">
-              Siapkan simulasi ujianmu dengan fokus maksimal
+            <h1 className="mt-3.5 max-w-lg text-2xl font-bold leading-snug tracking-tight text-slate-900 dark:text-obs-text sm:text-[27px]">
+              Siapkan simulasi ujianmu dengan{' '}
+              <span className="font-editorial text-[1.09em] text-brand dark:text-brand-tint">
+                fokus maksimal
+              </span>
             </h1>
             <p className="mt-2 max-w-lg text-[13.5px] leading-relaxed text-slate-600 dark:text-obs-text-secondary">
               Latihan mandiri untuk CPNS SKD/SKB, UTBK-SNBT, Tes IQ, dan bank soal kustom—data tersimpan lokal &amp; tetap jalan tanpa internet.

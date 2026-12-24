@@ -90,35 +90,37 @@ export function AppLayout() {
   };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `relative flex items-center gap-2.5 rounded-[11px] px-3 py-2.5 text-[13.5px] font-semibold transition-colors ${
+    `flex items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-[13.5px] font-semibold transition-all ${
       isActive
-        ? 'bg-[#3B5BDB]/10 text-brand dark:bg-[#3B5BDB]/16 dark:text-brand-tint before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3.5px] before:rounded-r-sm before:bg-brand'
-        : 'text-slate-600 hover:bg-light-elevated hover:text-slate-900 dark:text-obs-text-secondary dark:hover:bg-obs-elevated dark:hover:text-obs-text'
+        ? 'bg-[#3B5BDB]/12 text-brand ring-1 ring-[#3B5BDB]/18 shadow-2xs dark:bg-[#3B5BDB]/18 dark:text-brand-tint dark:ring-[#849DFF]/22'
+        : 'text-slate-600 hover:bg-light-elevated/80 hover:text-slate-900 dark:text-obs-text-secondary dark:hover:bg-obs-elevated/70 dark:hover:text-obs-text'
     }`;
 
   return (
-    <div className="min-h-screen text-slate-900 dark:text-obs-text">
-      {/* Desktop Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-slate-900/8 bg-white/90 backdrop-blur-xl dark:border-white/8 dark:bg-obs-sidebar/92 lg:flex">
-        {/* Brand */}
-        <Link
-          to="/"
-          title="Lihat halaman depan CBT Lab"
-          className="flex h-16 items-center gap-3 border-b border-slate-900/6 px-5 transition-colors hover:bg-light-elevated/60 dark:border-white/6 dark:hover:bg-obs-elevated/40"
-        >
-          <BrandLogo className="h-9 w-9 btn-primary-shadow rounded-[11px]" />
-          <div className="min-w-0">
-            <div className="text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-obs-text">
-              CBT Lab
+    <div className="workspace-dot-grid min-h-screen text-slate-900 dark:text-obs-text">
+      {/* Desktop Floating Glass Sidebar */}
+      <aside className="surface-card fixed inset-y-3 left-3 z-30 hidden w-[244px] flex-col rounded-[22px] border border-slate-900/8 bg-white/82 backdrop-blur-xl dark:border-white/8 dark:bg-obs-sidebar/84 lg:flex">
+        {/* Borderless Brand Header */}
+        <div className="px-3 pt-3.5 pb-1">
+          <Link
+            to="/"
+            title="Lihat halaman depan CBT Lab"
+            className="flex items-center gap-3 rounded-[14px] px-2.5 py-2 transition-colors hover:bg-light-elevated/80 dark:hover:bg-obs-elevated/60"
+          >
+            <BrandLogo className="h-9 w-9 btn-primary-shadow rounded-[11px]" />
+            <div className="min-w-0">
+              <div className="text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-obs-text">
+                CBT Lab
+              </div>
+              <div className="text-[11px] font-medium text-slate-400 dark:text-obs-text-muted">
+                Tryout &amp; Exam Simulator
+              </div>
             </div>
-            <div className="text-[11px] font-medium text-slate-400 dark:text-obs-text-muted">
-              Tryout &amp; Exam Simulator
-            </div>
-          </div>
-        </Link>
+          </Link>
+        </div>
 
         {/* Grouped Navigation */}
-        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-3.5">
           <div>
             <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400 dark:text-obs-text-muted">
               Utama
@@ -170,19 +172,31 @@ export function AppLayout() {
           </div>
         </nav>
 
-        {/* Clean Sidebar Footer (Pengaturan) */}
-        <div className="border-t border-slate-900/6 p-3 dark:border-white/6">
+        {/* Clean Borderless Sidebar Footer */}
+        <div className="space-y-2 p-3 pt-1">
           <NavLink to="/settings" className={navLinkClass}>
             <Settings className="h-[17px] w-[17px] shrink-0" />
             <span>Pengaturan</span>
           </NavLink>
+          <div className="flex items-center justify-between rounded-[11px] bg-light-elevated/75 px-3 py-2 text-[11px] font-medium text-slate-500 dark:bg-obs-elevated/60 dark:text-obs-text-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-obs-accent" />
+              Penyimpanan Lokal
+            </span>
+            <Link
+              to="/"
+              className="font-semibold text-brand hover:underline dark:text-brand-tint"
+            >
+              Info
+            </Link>
+          </div>
         </div>
       </aside>
 
       {/* Main Column */}
-      <div className="flex min-h-screen min-w-0 flex-col overflow-x-clip lg:pl-[248px]">
-        {/* Minimal Glass Topbar */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-slate-900/6 bg-[#F5F7FB]/82 px-4 backdrop-blur-md dark:border-white/6 dark:bg-obs-canvas/80 lg:h-16 lg:px-7">
+      <div className="flex min-h-screen min-w-0 flex-col overflow-x-clip lg:pl-[268px]">
+        {/* Borderless Glass Topbar */}
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-[#F5F7FB]/72 px-4 backdrop-blur-md dark:bg-obs-canvas/65 lg:h-[68px] lg:px-7">
           {/* Mobile Brand */}
           <Link to="/" title="Lihat halaman depan CBT Lab" className="flex items-center gap-2.5 lg:hidden">
             <BrandLogo className="h-8 w-8 btn-primary-shadow rounded-[9px]" />
@@ -191,9 +205,11 @@ export function AppLayout() {
             </span>
           </Link>
 
-          {/* Desktop Breadcrumb */}
-          <div className="hidden items-center gap-2 text-[13px] font-semibold text-slate-500 dark:text-obs-text-secondary lg:flex">
-            <span>CBT Lab</span>
+          {/* Desktop Floating Breadcrumb Pill */}
+          <div className="hidden items-center gap-2 rounded-full border border-slate-900/8 bg-white/75 px-3.5 py-1.5 text-[12.5px] font-semibold text-slate-500 shadow-2xs backdrop-blur-md dark:border-white/8 dark:bg-obs-card/75 dark:text-obs-text-secondary dark:shadow-none lg:flex">
+            <Link to="/" className="transition-colors hover:text-brand dark:hover:text-obs-text">
+              CBT Lab
+            </Link>
             <span className="text-slate-300 dark:text-obs-text-muted">/</span>
             <span className="text-slate-900 dark:text-obs-text">{sectionTitle}</span>
           </div>
