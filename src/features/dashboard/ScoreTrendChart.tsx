@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader } from '../../components/ui/Card';
 
 interface ScoreTrendChartProps {
   sessions: ExamSession[];
+  compact?: boolean;
 }
 
 interface DataPoint {
@@ -34,7 +35,7 @@ function buildSmoothPath(coords: Array<{ x: number; y: number }>): string {
   return d;
 }
 
-export function ScoreTrendChart({ sessions }: ScoreTrendChartProps) {
+export function ScoreTrendChart({ sessions, compact = false }: ScoreTrendChartProps) {
   const navigate = useNavigate();
   const [selectedMetric, setSelectedMetric] = useState<string>('TOTAL');
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -135,35 +136,61 @@ export function ScoreTrendChart({ sessions }: ScoreTrendChartProps) {
     points.length >= 2 ? points[points.length - 1].percent - points[0].percent : null;
 
   return (
-    <Card className="flex h-full min-w-0 flex-col">
-      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2.5">
-          <h2 className="text-[15px] font-bold tracking-tight text-slate-900 dark:text-obs-text">
-            Tren Perkembangan Nilai
-          </h2>
-          {delta !== null && (
-            <Badge
-              variant={delta > 0 ? 'success' : delta < 0 ? 'danger' : 'neutral'}
-              className="tabular-nums-mono"
+    <Card className={`flex h-full min-w-0 flex-col ${compact ? 'rounded-2xl' : ''}`}>
+      <CardHeader
+        className={
+          compact
+            ? 'flex flex-col gap-2.5 px-4 py-3.5'
+            : 'flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'
+        }
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h2
+              className={`${
+                compact ? 'text-sm' : 'text-[15px]'
+              } font-bold tracking-tight text-slate-900 dark:text-obs-text`}
             >
-              {delta > 0 ? `+${delta}%` : `${delta}%`}
-            </Badge>
-          )}
+              Tren Perkembangan Nilai
+            </h2>
+            {delta !== null && (
+              <Badge
+                variant={delta > 0 ? 'success' : delta < 0 ? 'danger' : 'neutral'}
+                className="tabular-nums-mono"
+              >
+                {delta > 0 ? `+${delta}%` : `${delta}%`}
+              </Badge>
+            )}
+          </div>
         </div>
 
         {/* Modern Segmented Metric Pills */}
-        <div className="inline-flex flex-wrap items-center gap-0.5 rounded-[10px] border border-slate-900/6 bg-light-elevated p-[3px] dark:border-white/6 dark:bg-obs-elevated">
+        <div
+          className={
+            compact
+              ? 'no-scrollbar -mx-1 flex items-center gap-1 overflow-x-auto px-1'
+              : 'inline-flex flex-wrap items-center gap-0.5 rounded-[10px] border border-slate-900/6 bg-light-elevated p-[3px] dark:border-white/6 dark:bg-obs-elevated'
+          }
+        >
           <button
             type="button"
             onClick={() => {
               setSelectedMetric('TOTAL');
               setHoveredIndex(null);
             }}
-            className={`rounded-[7px] px-2.5 py-1 text-[11.5px] font-semibold transition-all ${
-              selectedMetric === 'TOTAL'
-                ? 'bg-white text-slate-900 shadow-xs dark:bg-obs-card dark:text-obs-text'
-                : 'text-slate-500 hover:text-slate-900 dark:text-obs-text-secondary dark:hover:text-obs-text'
-            }`}
+            className={
+              compact
+                ? `shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition-all ${
+                    selectedMetric === 'TOTAL'
+                      ? 'bg-brand text-white'
+                      : 'border border-slate-900/8 bg-light-elevated text-slate-600 dark:border-white/8 dark:bg-obs-elevated dark:text-obs-text-secondary'
+                  }`
+                : `rounded-[7px] px-2.5 py-1 text-[11.5px] font-semibold transition-all ${
+                    selectedMetric === 'TOTAL'
+                      ? 'bg-white text-slate-900 shadow-xs dark:bg-obs-card dark:text-obs-text'
+                      : 'text-slate-500 hover:text-slate-900 dark:text-obs-text-secondary dark:hover:text-obs-text'
+                  }`
+            }
           >
             Total
           </button>
@@ -175,11 +202,19 @@ export function ScoreTrendChart({ sessions }: ScoreTrendChartProps) {
                 setSelectedMetric(code);
                 setHoveredIndex(null);
               }}
-              className={`rounded-[7px] px-2.5 py-1 text-[11.5px] font-semibold transition-all ${
-                selectedMetric === code
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-obs-card dark:text-obs-text'
-                  : 'text-slate-500 hover:text-slate-900 dark:text-obs-text-secondary dark:hover:text-obs-text'
-              }`}
+              className={
+                compact
+                  ? `shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition-all ${
+                      selectedMetric === code
+                        ? 'bg-brand text-white'
+                        : 'border border-slate-900/8 bg-light-elevated text-slate-600 dark:border-white/8 dark:bg-obs-elevated dark:text-obs-text-secondary'
+                    }`
+                  : `rounded-[7px] px-2.5 py-1 text-[11.5px] font-semibold transition-all ${
+                      selectedMetric === code
+                        ? 'bg-white text-slate-900 shadow-xs dark:bg-obs-card dark:text-obs-text'
+                        : 'text-slate-500 hover:text-slate-900 dark:text-obs-text-secondary dark:hover:text-obs-text'
+                    }`
+              }
             >
               {code}
             </button>
@@ -187,7 +222,11 @@ export function ScoreTrendChart({ sessions }: ScoreTrendChartProps) {
         </div>
       </CardHeader>
 
-      <CardContent className="flex flex-1 flex-col justify-between space-y-4 p-5">
+      <CardContent
+        className={`flex flex-1 flex-col justify-between ${
+          compact ? 'space-y-3 p-4 pt-3' : 'space-y-4 p-5'
+        }`}
+      >
         {points.length === 0 ? (
           <p className="py-10 text-center text-xs text-slate-500 dark:text-obs-text-muted">
             Belum ada data sesi untuk kategori ini.
@@ -197,7 +236,7 @@ export function ScoreTrendChart({ sessions }: ScoreTrendChartProps) {
             <div className="w-full overflow-hidden">
               <svg
                 viewBox={`0 0 ${width} ${height}`}
-                className="h-52 w-full select-none sm:h-60"
+                className={compact ? 'h-44 w-full select-none' : 'h-52 w-full select-none sm:h-60'}
                 role="img"
                 aria-label="Grafik tren perkembangan nilai ujian"
               >
@@ -258,8 +297,16 @@ export function ScoreTrendChart({ sessions }: ScoreTrendChartProps) {
                       key={c.sessionId}
                       className="cursor-pointer"
                       onMouseEnter={() => setHoveredIndex(idx)}
-                      onMouseLeave={() => setHoveredIndex(null)}
-                      onClick={() => navigate(`/history/${c.sessionId}`)}
+                      onMouseLeave={() => {
+                        if (!compact) setHoveredIndex(null);
+                      }}
+                      onClick={() => {
+                        if (compact) {
+                          setHoveredIndex(idx);
+                        } else {
+                          navigate(`/history/${c.sessionId}`);
+                        }
+                      }}
                     >
                       <circle cx={c.x} cy={c.y} r={16} fill="transparent" />
                       {isActive && (
@@ -302,13 +349,17 @@ export function ScoreTrendChart({ sessions }: ScoreTrendChartProps) {
 
             {/* Bottom Active Readout Footer */}
             {activePoint && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-900/6 pt-3.5 text-xs dark:border-white/6">
+              <div
+                className={`flex items-center justify-between gap-2 border-t border-slate-900/6 dark:border-white/6 ${
+                  compact ? 'pt-2.5 text-[11.5px]' : 'flex-wrap pt-3.5 text-xs'
+                }`}
+              >
                 <div className="min-w-0 truncate text-slate-500 dark:text-obs-text-secondary">
-                  <span>Sesi dipilih: </span>
+                  {!compact && <span>Sesi dipilih: </span>}
                   <strong className="font-semibold text-slate-900 dark:text-obs-text">
                     {activePoint.title}
                   </strong>
-                  <span className="tabular-nums-mono ml-2 font-bold text-brand dark:text-brand-tint">
+                  <span className="tabular-nums-mono ml-1.5 font-bold text-brand dark:text-brand-tint">
                     {activePoint.score}/{activePoint.maxScore} ({activePoint.percent}%)
                   </span>
                 </div>
@@ -317,7 +368,7 @@ export function ScoreTrendChart({ sessions }: ScoreTrendChartProps) {
                   onClick={() => navigate(`/history/${activePoint.sessionId}`)}
                   className="inline-flex shrink-0 items-center gap-1 font-semibold text-brand hover:text-brand-hover dark:text-brand-tint dark:hover:text-white"
                 >
-                  <span>Lihat Detail Analisis</span>
+                  <span>{compact ? 'Detail' : 'Lihat Detail Analisis'}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>

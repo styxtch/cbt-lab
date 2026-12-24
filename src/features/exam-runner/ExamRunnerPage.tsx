@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { confirmDialog } from '../../stores/useConfirmStore';
 import { useExamStore } from '../../stores/useExamStore';
 import { usePreferencesStore } from '../../stores/usePreferencesStore';
@@ -28,6 +29,7 @@ import { Button } from '../../components/ui/Button';
 import { Card, CardContent } from '../../components/ui/Card';
 import { BknCatExamView } from './BknCatExamView';
 import { ExamCountdownModal } from './ExamCountdownModal';
+import { MobileModernExamView } from './MobileModernExamView';
 import { QuestionCard } from './QuestionCard';
 import { QuestionGrid } from './QuestionGrid';
 import { TimerBadge } from './TimerBadge';
@@ -44,6 +46,7 @@ export function ExamRunnerPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const isMobile = useIsMobile();
   const initialRouteState = (location.state as ResumeExamRouteState | null) ?? null;
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -408,6 +411,47 @@ export function ExamRunnerPage() {
   const activeQuestion = questions[currentIndex];
   const answeredCount = questions.filter((q) => q.selectedOptionLabel !== null).length;
   const progressPct = questions.length > 0 ? Math.round((answeredCount / questions.length) * 100) : 0;
+
+  if (isMobile) {
+    return (
+      <>
+        <MobileModernExamView
+          session={session}
+          questions={questions}
+          currentIndex={currentIndex}
+          remainingSeconds={remainingSeconds}
+          saveState={saveState}
+          submitting={submitting}
+          isPaused={isPaused}
+          isCountingDown={isCountingDown}
+          theme={theme}
+          fontSize={fontSize}
+          showQuestionTimer={showQuestionTimer}
+          onToggleTheme={toggleTheme}
+          onCycleFontSize={cycleFontSize}
+          onGoToIndex={goToIndex}
+          onSelectOption={(label) => void selectOption(label)}
+          onClearAnswer={() => void clearAnswer()}
+          onToggleFlag={() => void toggleFlag()}
+          onPause={() => void pauseExam()}
+          onResume={() => void resumeExam()}
+          onFinish={() => void handleRequestFinish()}
+          onExit={() => void handleRequestExit()}
+        />
+
+        {/* 3-2-1 Readiness Countdown Overlay */}
+        {isCountingDown && countdownSeconds !== null && (
+          <ExamCountdownModal
+            seconds={countdownSeconds}
+            mode={countdownMode}
+            sessionTitle={session.title}
+            totalQuestions={questions.length}
+            remainingSeconds={remainingSeconds}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col">

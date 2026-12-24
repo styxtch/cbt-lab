@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { db } from '../../db/database';
 import type { ExamSession } from '../../db/types';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { sessionRepo } from '../../repositories/sessionRepo';
 import { reconcileExpiredSessions } from '../../services/examEngine';
 import { confirmDialog } from '../../stores/useConfirmStore';
@@ -23,12 +24,14 @@ import { Button } from '../../components/ui/Button';
 import { Card, CardContent } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Pagination } from '../../components/ui/Pagination';
+import { HistoryMobileView } from './HistoryMobileView';
 
 type FilterStatus = 'ALL' | 'SUBMITTED' | 'IN_PROGRESS';
 const HISTORY_PAGE_SIZE = 8;
 
 export function HistoryPage() {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('ALL');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -97,6 +100,34 @@ export function HistoryPage() {
       toast.error('Gagal menghapus riwayat', err instanceof Error ? err.message : 'Terjadi kesalahan.');
     }
   };
+
+  if (isMobile) {
+    return (
+      <HistoryMobileView
+        sessions={sessions}
+        filtered={filtered}
+        paginatedHistory={paginatedHistory}
+        statusFilter={statusFilter}
+        search={search}
+        safePage={safePage}
+        pageSize={HISTORY_PAGE_SIZE}
+        onStatusFilterChange={(status) => {
+          setStatusFilter(status);
+          setPage(1);
+        }}
+        onSearchChange={(val) => {
+          setSearch(val);
+          setPage(1);
+        }}
+        onPageChange={setPage}
+        onGoToSetup={() => navigate('/exam/setup')}
+        onGoToScorecard={(id) => navigate(`/history/${id}`)}
+        onGoToReview={(id) => navigate(`/history/${id}/review`)}
+        onResume={(s) => void handleResume(s)}
+        onDelete={(id, title, startedAt) => void handleDelete(id, title, startedAt)}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">

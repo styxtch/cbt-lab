@@ -28,7 +28,7 @@ const TABS: {
     label: '1. Ruang Ujian & BKN CAT',
     url: 'cbt-lab.app/exam/cpns-skd-2026',
     caption:
-      'Mode BKN CAT autentik & Mode Modern dengan navigasi grid, tanda ragu-ragu, dan auto-save instan.',
+      'Tampilan gaya CAT BKN & Mode Modern dengan navigasi grid, tanda ragu-ragu, dan auto-save instan.',
   },
   {
     key: 'dashboard',
@@ -120,7 +120,7 @@ export function InterfaceShowcase() {
                 </div>
 
                 {/* Center Translucent Progress Pill */}
-                <div className="hidden min-w-0 max-w-[340px] flex-1 rounded-xl bg-white/18 px-3.5 py-2 backdrop-blur-xs md:block">
+                <div className="hidden min-w-0 max-w-[340px] flex-1 rounded-xl bg-white/18 px-3.5 py-2 md:block">
                   <div className="tabular-nums-mono mb-1 flex items-center justify-end text-[11px] font-semibold leading-none text-white/95">
                     {bknAnsweredCount} / 110
                   </div>
@@ -133,7 +133,7 @@ export function InterfaceShowcase() {
                 </div>
 
                 {/* Right Countdown Timer Pill */}
-                <div className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white/20 px-3 py-1.5 text-white backdrop-blur-xs sm:px-3.5 sm:py-2">
+                <div className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white/20 px-3 py-1.5 text-white sm:px-3.5 sm:py-2">
                   <Clock className="h-4 w-4 shrink-0 text-white" />
                   <span className="tabular-nums-mono text-xs font-extrabold tracking-tight sm:text-sm">
                     01:34:34

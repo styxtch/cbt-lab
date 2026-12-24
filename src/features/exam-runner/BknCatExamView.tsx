@@ -14,10 +14,12 @@ import {
 import { detectExamDomain } from '../../constants/examCatalog';
 import type { ActiveRunnerQuestion, ExamSession } from '../../db/types';
 import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { toast } from '../../stores/useToastStore';
 import { formatCountdown } from '../../utils/formatTime';
 import { QuestionImage } from '../../components/ui/QuestionImage';
 import { RichMathText } from '../../components/ui/RichMathText';
+import { BknCatExamMobileView } from './BknCatExamMobileView';
 
 interface BknCatExamViewProps {
   session: ExamSession;
@@ -64,6 +66,7 @@ export function BknCatExamView({
   onExit,
 }: BknCatExamViewProps) {
   const activeQuestion = questions[currentIndex];
+  const isMobile = useIsMobile();
   const [draftOption, setDraftOption] = useState<string | null>(
     activeQuestion?.selectedOptionLabel ?? null
   );
@@ -232,6 +235,40 @@ export function BknCatExamView({
     activeQuestion.categoryName,
     activeQuestion.categoryCode
   );
+
+  if (isMobile) {
+    return (
+      <BknCatExamMobileView
+        session={session}
+        questions={questions}
+        activeQuestion={activeQuestion}
+        currentIndex={currentIndex}
+        remainingSeconds={remainingSeconds}
+        answeredCount={answeredCount}
+        progressPct={progressPct}
+        headerTitle={headerTitle}
+        categoryBadgeText={categoryBadgeText}
+        draftOption={draftOption}
+        draftDisplayLetter={draftDisplayLetter}
+        hasUnsavedDraft={hasUnsavedDraft}
+        savingDraft={savingDraft}
+        submitting={submitting}
+        isPaused={isPaused}
+        drawerMounted={drawerPresence.mounted}
+        drawerVisible={drawerPresence.visible}
+        onSelectDraft={setDraftOption}
+        onSaveAndContinue={() => void handleSaveAndContinue()}
+        onSkip={handleSkip}
+        onSelectNavIndex={handleSelectNavIndex}
+        onOpenDrawer={() => setDrawerOpen(true)}
+        onCloseDrawer={() => setDrawerOpen(false)}
+        onPause={() => void onPause()}
+        onResume={() => void onResume()}
+        onFinish={() => void onFinish()}
+        onExit={() => void onExit()}
+      />
+    );
+  }
 
   const renderNavButtons = (trackRef: boolean) => (
     <div className="grid grid-cols-6 gap-[6px]">

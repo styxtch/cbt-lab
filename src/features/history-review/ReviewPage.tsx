@@ -18,6 +18,7 @@ import {
 import { db } from '../../db/database';
 import type { SessionAnswer } from '../../db/types';
 import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { usePreferencesStore } from '../../stores/usePreferencesStore';
 import { formatDurationReadable } from '../../utils/formatTime';
 import { Badge } from '../../components/ui/Badge';
@@ -26,6 +27,7 @@ import { Card, CardContent } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { QuestionImage } from '../../components/ui/QuestionImage';
 import { RichMathText } from '../../components/ui/RichMathText';
+import { ReviewMobileView } from './ReviewMobileView';
 
 type ReviewFilter = 'ALL' | 'WRONG' | 'EMPTY' | 'FLAGGED';
 
@@ -42,6 +44,7 @@ function getAnswerOutcome(answer: SessionAnswer): 'CORRECT' | 'PARTIAL' | 'WRONG
 export function ReviewPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const fontSize = usePreferencesStore((s) => s.fontSize);
 
   const [filter, setFilter] = useState<ReviewFilter>('ALL');
@@ -285,6 +288,47 @@ export function ReviewPage() {
       : fontSize === 'large'
       ? 'text-lg leading-relaxed'
       : 'text-base leading-relaxed';
+
+  const filterLabel =
+    filter === 'WRONG'
+      ? 'Salah / Parsial'
+      : filter === 'EMPTY'
+        ? 'Kosong'
+        : filter === 'FLAGGED'
+          ? 'Ditandai'
+          : 'Semua Soal';
+
+  if (isMobile) {
+    return (
+      <ReviewMobileView
+        session={session}
+        filteredAnswers={filteredAnswers}
+        currentIdx={currentIdx}
+        currentAnswer={currentAnswer}
+        filterLabel={filterLabel}
+        stemFontClass={stemFontClass}
+        drawerMounted={drawerPresence.mounted}
+        drawerVisible={drawerPresence.visible}
+        renderGridPanel={renderGridPanel}
+        getAnswerOutcome={getAnswerOutcome}
+        onBackToScorecard={() => navigate(`/history/${session.id}`)}
+        onResetFilters={() => {
+          setFilter('ALL');
+          setCategoryFilter('ALL');
+        }}
+        onPrev={() => {
+          if (currentIdx > 0) setActiveAnswerId(filteredAnswers[currentIdx - 1].id);
+        }}
+        onNext={() => {
+          if (currentIdx < filteredAnswers.length - 1) {
+            setActiveAnswerId(filteredAnswers[currentIdx + 1].id);
+          }
+        }}
+        onOpenDrawer={() => setDrawerOpen(true)}
+        onCloseDrawer={() => setDrawerOpen(false)}
+      />
+    );
+  }
 
   return (
     <div className="space-y-5">

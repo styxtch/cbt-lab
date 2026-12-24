@@ -30,6 +30,7 @@ import { detectExamDomain, type ExamDomain } from '../../constants/examCatalog';
 import { db } from '../../db/database';
 import type { ExamRunnerUiMode } from '../../db/types';
 import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { createExamSession } from '../../services/examEngine';
 import { usePreferencesStore } from '../../stores/usePreferencesStore';
 import { toast } from '../../stores/useToastStore';
@@ -49,6 +50,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Pagination } from '../../components/ui/Pagination';
 import { Select } from '../../components/ui/Select';
 import { Switch } from '../../components/ui/Switch';
+import { ExamSetupMobileLobby } from './ExamSetupMobileLobby';
 
 const LOBBY_PAGE_SIZE = 6;
 const PARTICIPANT_NAME_STORAGE_KEY = 'cbt-bkn-participant-name';
@@ -94,6 +96,7 @@ const DOMAIN_VISUAL: Record<
 
 export function ExamSetupPage() {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [searchParams] = useSearchParams();
   const preselectedPkgId = searchParams.get('packageId');
   const autoOpenedPreselectRef = useRef(false);
@@ -485,63 +488,114 @@ export function ExamSetupPage() {
       : customTitle.trim() || 'Latihan Custom';
 
   return (
-    <div className="space-y-5">
+    <div className={isMobile ? 'space-y-3.5' : 'space-y-5'}>
       {/* Header & Mode Switcher */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-obs-text">
-            Lobby Persiapan Ujian
-          </h1>
-          <p className="mt-1 text-[13.5px] text-slate-600 dark:text-obs-text-secondary">
-            Pilih paket tryout untuk mengatur waktu &amp; opsi simulasi, atau racik latihan custom.
-          </p>
-        </div>
+      {isMobile ? (
+        <div className="space-y-3">
+          <div>
+            <h1 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-obs-text">
+              Mulai Ujian
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-obs-text-secondary">
+              Pilih paket tryout atau racik latihan custom
+            </p>
+          </div>
 
-        <div className="inline-flex shrink-0 self-start rounded-[11px] border border-slate-900/6 bg-light-elevated p-[3px] dark:border-white/6 dark:bg-obs-elevated">
-          <button
-            type="button"
-            onClick={() => {
-              setTab('PACKAGE');
-              setConfigOpen(false);
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-all ${
-              tab === 'PACKAGE'
-                ? 'bg-white text-slate-900 shadow-xs dark:bg-obs-card dark:text-obs-text'
-                : 'text-slate-500 hover:text-slate-900 dark:text-obs-text-secondary dark:hover:text-obs-text'
-            }`}
-          >
-            <Layers className="h-3.5 w-3.5" />
-            Paket Tryout
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setTab('CUSTOM');
-              setConfigOpen(false);
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-all ${
-              tab === 'CUSTOM'
-                ? 'bg-white text-slate-900 shadow-xs dark:bg-obs-card dark:text-obs-text'
-                : 'text-slate-500 hover:text-slate-900 dark:text-obs-text-secondary dark:hover:text-obs-text'
-            }`}
-          >
-            <Sliders className="h-3.5 w-3.5" />
-            Latihan Custom
-          </button>
+          <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-900/8 bg-light-elevated p-1 dark:border-white/8 dark:bg-obs-elevated">
+            <button
+              type="button"
+              onClick={() => {
+                setTab('PACKAGE');
+                setConfigOpen(false);
+              }}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all ${
+                tab === 'PACKAGE'
+                  ? 'bg-white text-slate-900 shadow-xs dark:bg-obs-card dark:text-obs-text'
+                  : 'text-slate-500 dark:text-obs-text-secondary'
+              }`}
+            >
+              <Layers className="h-3.5 w-3.5" />
+              Paket Tryout
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTab('CUSTOM');
+                setConfigOpen(false);
+              }}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all ${
+                tab === 'CUSTOM'
+                  ? 'bg-white text-slate-900 shadow-xs dark:bg-obs-card dark:text-obs-text'
+                  : 'text-slate-500 dark:text-obs-text-secondary'
+              }`}
+            >
+              <Sliders className="h-3.5 w-3.5" />
+              Latihan Custom
+            </button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-obs-text">
+              Lobby Persiapan Ujian
+            </h1>
+            <p className="mt-1 text-[13.5px] text-slate-600 dark:text-obs-text-secondary">
+              Pilih paket tryout untuk mengatur waktu &amp; opsi simulasi, atau racik latihan custom.
+            </p>
+          </div>
+
+          <div className="inline-flex shrink-0 self-start rounded-[11px] border border-slate-900/6 bg-light-elevated p-[3px] dark:border-white/6 dark:bg-obs-elevated">
+            <button
+              type="button"
+              onClick={() => {
+                setTab('PACKAGE');
+                setConfigOpen(false);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-all ${
+                tab === 'PACKAGE'
+                  ? 'bg-white text-slate-900 shadow-xs dark:bg-obs-card dark:text-obs-text'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-obs-text-secondary dark:hover:text-obs-text'
+              }`}
+            >
+              <Layers className="h-3.5 w-3.5" />
+              Paket Tryout
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTab('CUSTOM');
+                setConfigOpen(false);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-all ${
+                tab === 'CUSTOM'
+                  ? 'bg-white text-slate-900 shadow-xs dark:bg-obs-card dark:text-obs-text'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-obs-text-secondary dark:hover:text-obs-text'
+              }`}
+            >
+              <Sliders className="h-3.5 w-3.5" />
+              Latihan Custom
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Active Session Alert */}
-      {data.activeSession && (
-        <AlertBanner
-          variant="warning"
-          title={`Kamu masih punya sesi aktif: ${data.activeSession.title}`}
-          description={`Sisa waktu ${formatCountdown(data.activeSession.remainingSeconds)}. Kamu bisa melanjutkannya atau tetap memulai sesi baru.`}
-          action={
+      {data.activeSession &&
+        (isMobile ? (
+          <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5">
+            <div className="min-w-0">
+              <div className="truncate text-xs font-bold text-slate-900 dark:text-obs-text">
+                Sesi aktif: {data.activeSession.title}
+              </div>
+              <div className="tabular-nums-mono text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                Sisa {formatCountdown(data.activeSession.remainingSeconds)}
+              </div>
+            </div>
             <Button
               size="sm"
-              variant="secondary"
-              icon={<ArrowRight className="h-3.5 w-3.5" />}
+              variant="warning"
+              className="shrink-0"
               onClick={async () => {
                 const active = data.activeSession;
                 if (!active) return;
@@ -555,14 +609,86 @@ export function ExamSetupPage() {
                 navigate(`/exam/${active.id}`, { state: resumeState });
               }}
             >
-              Lanjutkan Sesi
+              Lanjut
             </Button>
-          }
-        />
-      )}
+          </div>
+        ) : (
+          <AlertBanner
+            variant="warning"
+            title={`Kamu masih punya sesi aktif: ${data.activeSession.title}`}
+            description={`Sisa waktu ${formatCountdown(data.activeSession.remainingSeconds)}. Kamu bisa melanjutkannya atau tetap memulai sesi baru.`}
+            action={
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={<ArrowRight className="h-3.5 w-3.5" />}
+                onClick={async () => {
+                  const active = data.activeSession;
+                  if (!active) return;
+                  const ok = await confirmResumeSession(active);
+                  if (!ok) return;
+                  const resumeState: ResumeExamRouteState = {
+                    showCountdown: true,
+                    countdownMode: 'RESUME',
+                    autoResumeAfterCountdown: true,
+                  };
+                  navigate(`/exam/${active.id}`, { state: resumeState });
+                }}
+              >
+                Lanjutkan Sesi
+              </Button>
+            }
+          />
+        ))}
 
       {/* Main View: Package Catalog OR Custom Builder */}
       {tab === 'PACKAGE' ? (
+        isMobile ? (
+          <ExamSetupMobileLobby
+            groups={data.groups}
+            groupNameById={groupNameById}
+            visibleBasePackages={visibleBasePackages}
+            filteredAndSortedPackages={filteredAndSortedPackages}
+            paginatedPackages={paginatedPackages}
+            demoPackageCount={demoPackageCount}
+            selectedPkgId={selectedPkgId}
+            configOpen={configOpen}
+            pkgSearch={pkgSearch}
+            pkgGroupFilter={pkgGroupFilter}
+            pkgSortBy={pkgSortBy}
+            hideDemoPackages={hideDemoPackages}
+            safePkgPage={safePkgPage}
+            pageSize={LOBBY_PAGE_SIZE}
+            onSearchChange={(val) => {
+              setPkgSearch(val);
+              setPkgPage(1);
+            }}
+            onGroupFilterChange={(groupId) => {
+              setPkgGroupFilter(groupId);
+              setPkgPage(1);
+            }}
+            onSortChange={(val) => {
+              setPkgSortBy(val);
+              setPkgPage(1);
+            }}
+            onToggleHideDemo={() => {
+              setHideDemoPackages(!hideDemoPackages);
+              setPkgPage(1);
+            }}
+            onShowDemoPackages={() => {
+              setHideDemoPackages(false);
+              setPkgPage(1);
+            }}
+            onResetFilters={() => {
+              setPkgSearch('');
+              setPkgGroupFilter('ALL');
+              setPkgPage(1);
+            }}
+            onPageChange={setPkgPage}
+            onSelectPackage={handleSelectPackage}
+            onGoToImport={() => navigate('/bank-soal/import')}
+          />
+        ) : (
         <div className="space-y-4">
           {/* Search, Group Filter & Sort Toolbar */}
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
@@ -845,6 +971,7 @@ export function ExamSetupPage() {
             </>
           )}
         </div>
+        )
       ) : (
         <Card className="mx-auto max-w-3xl">
           <CardHeader>

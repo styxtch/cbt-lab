@@ -65,6 +65,7 @@ export function AppLayout() {
   }, [hideDemoPackages]);
 
   const sectionTitle = getSectionTitle(location.pathname);
+  const hideMobileBottomNav = /^\/history\/[^/]+\/review$/.test(location.pathname);
 
   const handleOpenActiveExam = async () => {
     const active = sidebarMeta?.activeSession;
@@ -240,36 +241,38 @@ export function AppLayout() {
         </header>
 
         {/* Page Content */}
-        <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-7 lg:py-7 lg:pb-12">
+        <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-4 pb-24 sm:px-6 md:py-6 lg:px-7 lg:py-7 lg:pb-12">
           <Outlet />
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-900/8 bg-white/95 backdrop-blur-md dark:border-white/8 dark:bg-obs-sidebar/95 lg:hidden">
-        <div className="grid grid-cols-5">
-          {MOBILE_NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold transition-colors ${
-                    isActive
-                      ? 'text-brand dark:text-brand-tint'
-                      : 'text-slate-500 hover:text-slate-900 dark:text-obs-text-muted dark:hover:text-obs-text'
-                  }`
-                }
-              >
-                <Icon className="h-5 w-5" />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Mobile Bottom Navigation (hidden on focused review view with its own bottom bar) */}
+      {!hideMobileBottomNav && (
+        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-900/8 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md dark:border-white/8 dark:bg-obs-sidebar/95 lg:hidden">
+          <div className="grid grid-cols-5">
+            {MOBILE_NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    `flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold transition-colors ${
+                      isActive
+                        ? 'text-brand dark:text-brand-tint'
+                        : 'text-slate-500 hover:text-slate-900 dark:text-obs-text-muted dark:hover:text-obs-text'
+                    }`
+                  }
+                >
+                  <Icon className="h-5 w-5" />
+                  <span>{item.label}</span>
+                </NavLink>
+              );
+            })}
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

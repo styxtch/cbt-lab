@@ -16,6 +16,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { db } from '../../db/database';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { packageRepo } from '../../repositories/packageRepo';
 import { exportPackageAsJson } from '../../services/importer/templates';
 import { confirmDialog } from '../../stores/useConfirmStore';
@@ -35,11 +36,13 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Pagination } from '../../components/ui/Pagination';
 import { Select } from '../../components/ui/Select';
 import { DemoSeedModal } from '../../components/feedback/DemoSeedModal';
+import { QuestionBankMobileView } from './QuestionBankMobileView';
 
 const BANK_PAGE_SIZE = 6;
 
 export function QuestionBankPage() {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [selectedGroupId, setSelectedGroupId] = useState<string>('ALL');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<PackageSortOption>('newest');
@@ -125,6 +128,56 @@ export function QuestionBankPage() {
       toast.error('Gagal menghapus paket', err instanceof Error ? err.message : 'Terjadi kesalahan.');
     }
   };
+
+  if (isMobile) {
+    return (
+      <>
+        <QuestionBankMobileView
+          loading={!data}
+          groups={data?.groups ?? []}
+          groupMap={groupMap}
+          visibleBasePackages={visibleBasePackages}
+          filteredPackages={filteredPackages}
+          paginatedPackages={paginatedPackages}
+          demoPackageCount={demoPackageCount}
+          selectedGroupId={selectedGroupId}
+          search={search}
+          sortBy={sortBy}
+          hideDemoPackages={hideDemoPackages}
+          safePage={safePage}
+          pageSize={BANK_PAGE_SIZE}
+          onSelectGroup={(groupId) => {
+            setSelectedGroupId(groupId);
+            setPage(1);
+          }}
+          onSearchChange={(val) => {
+            setSearch(val);
+            setPage(1);
+          }}
+          onSortChange={(val) => {
+            setSortBy(val);
+            setPage(1);
+          }}
+          onToggleHideDemo={() => {
+            setHideDemoPackages(!hideDemoPackages);
+            setPage(1);
+          }}
+          onShowDemoPackages={() => {
+            setHideDemoPackages(false);
+            setPage(1);
+          }}
+          onPageChange={setPage}
+          onOpenDemoModal={() => setDemoModalOpen(true)}
+          onGoToImport={() => navigate('/bank-soal/import')}
+          onOpenPackageDetail={(id) => navigate(`/bank-soal/${id}`)}
+          onStartPackage={(id) => navigate(`/exam/setup?packageId=${id}`)}
+          onExportPackage={(id) => void handleExport(id)}
+          onDeletePackage={(id, title, qCount) => void handleDelete(id, title, qCount)}
+        />
+        <DemoSeedModal open={demoModalOpen} onClose={() => setDemoModalOpen(false)} />
+      </>
+    );
+  }
 
   return (
     <div className="space-y-6">
