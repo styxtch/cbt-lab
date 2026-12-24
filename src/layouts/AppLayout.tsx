@@ -1,8 +1,7 @@
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   BookOpen,
-  CheckSquare,
   Download,
   History,
   LayoutDashboard,
@@ -20,9 +19,10 @@ import { toast } from '../stores/useToastStore';
 import { confirmResumeSession, type ResumeExamRouteState } from '../utils/confirmResumeSession';
 import { isDemoPackage } from '../utils/sortPackages';
 import { Button } from '../components/ui/Button';
+import { BrandLogo } from '../components/ui/BrandLogo';
 
 const MOBILE_NAV_ITEMS = [
-  { to: '/', label: 'Beranda', icon: LayoutDashboard, end: true },
+  { to: '/dashboard', label: 'Beranda', icon: LayoutDashboard, end: true },
   { to: '/exam/setup', label: 'Ujian', icon: PlayCircle, end: false },
   { to: '/bank-soal', label: 'Bank Soal', icon: BookOpen, end: false },
   { to: '/history', label: 'Riwayat', icon: History, end: false },
@@ -30,7 +30,7 @@ const MOBILE_NAV_ITEMS = [
 ];
 
 function getSectionTitle(pathname: string): string {
-  if (pathname === '/') return 'Dashboard';
+  if (pathname === '/dashboard') return 'Dashboard';
   if (pathname.startsWith('/exam/setup')) return 'Mulai Ujian';
   if (pathname.startsWith('/bank-soal/import')) return 'Import Bank Soal';
   if (pathname.startsWith('/bank-soal/')) return 'Detail Paket Soal';
@@ -101,10 +101,12 @@ export function AppLayout() {
       {/* Desktop Sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-slate-900/8 bg-white/90 backdrop-blur-xl dark:border-white/8 dark:bg-obs-sidebar/92 lg:flex">
         {/* Brand */}
-        <div className="flex h-16 items-center gap-3 border-b border-slate-900/6 px-5 dark:border-white/6">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-brand text-white btn-primary-shadow">
-            <CheckSquare className="h-[19px] w-[19px]" />
-          </div>
+        <Link
+          to="/"
+          title="Lihat halaman depan CBT Lab"
+          className="flex h-16 items-center gap-3 border-b border-slate-900/6 px-5 transition-colors hover:bg-light-elevated/60 dark:border-white/6 dark:hover:bg-obs-elevated/40"
+        >
+          <BrandLogo className="h-9 w-9 btn-primary-shadow rounded-[11px]" />
           <div className="min-w-0">
             <div className="text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-obs-text">
               CBT Lab
@@ -113,7 +115,7 @@ export function AppLayout() {
               Tryout &amp; Exam Simulator
             </div>
           </div>
-        </div>
+        </Link>
 
         {/* Grouped Navigation */}
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
@@ -122,7 +124,7 @@ export function AppLayout() {
               Utama
             </div>
             <div className="space-y-1">
-              <NavLink to="/" end className={navLinkClass}>
+              <NavLink to="/dashboard" end className={navLinkClass}>
                 <LayoutDashboard className="h-[17px] w-[17px] shrink-0" />
                 <span>Dashboard</span>
               </NavLink>
@@ -182,14 +184,12 @@ export function AppLayout() {
         {/* Minimal Glass Topbar */}
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-slate-900/6 bg-[#F5F7FB]/82 px-4 backdrop-blur-md dark:border-white/6 dark:bg-obs-canvas/80 lg:h-16 lg:px-7">
           {/* Mobile Brand */}
-          <div className="flex items-center gap-2.5 lg:hidden">
-            <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-brand text-white btn-primary-shadow">
-              <CheckSquare className="h-4 w-4" />
-            </div>
+          <Link to="/" title="Lihat halaman depan CBT Lab" className="flex items-center gap-2.5 lg:hidden">
+            <BrandLogo className="h-8 w-8 btn-primary-shadow rounded-[9px]" />
             <span className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-obs-text">
               CBT Lab
             </span>
-          </div>
+          </Link>
 
           {/* Desktop Breadcrumb */}
           <div className="hidden items-center gap-2 text-[13px] font-semibold text-slate-500 dark:text-obs-text-secondary lg:flex">

@@ -15,11 +15,11 @@ export default defineConfig({
         short_name: 'CBT Lab',
         description:
           'Simulator CBT offline-capable untuk latihan CPNS (TIU, TWK, TKP) & Ujian Kampus (Soshum, Saintek).',
-        theme_color: '#2563EB',
-        background_color: '#F8FAFC',
+        theme_color: '#3B5BDB',
+        background_color: '#F5F7FB',
         display: 'standalone',
         orientation: 'any',
-        start_url: '/',
+        start_url: '/dashboard',
         scope: '/',
         icons: [
           {

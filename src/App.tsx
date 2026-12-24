@@ -8,6 +8,9 @@ import { DashboardPage } from './features/dashboard/DashboardPage';
 import { AppLayout } from './layouts/AppLayout';
 import { ExamLayout } from './layouts/ExamLayout';
 
+const LandingPage = lazy(() =>
+  import('./features/landing/LandingPage').then((m) => ({ default: m.LandingPage }))
+);
 const QuestionBankPage = lazy(() =>
   import('./features/question-bank/QuestionBankPage').then((m) => ({ default: m.QuestionBankPage }))
 );
@@ -53,8 +56,10 @@ export function App() {
       <PwaLifecycleManager />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
+          <Route path="/" element={<LandingPage />} />
+
           <Route element={<AppLayout />}>
-            <Route path="/" element={<DashboardPage />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/bank-soal" element={<QuestionBankPage />} />
             <Route path="/bank-soal/import" element={<ImportWizardPage />} />
             <Route path="/bank-soal/:packageId" element={<PackageDetailPage />} />

@@ -102,7 +102,7 @@ export function ExamRunnerPage() {
       if (cancelled) return;
       if (res.status === 'NOT_FOUND') {
         toast.error('Sesi ujian tidak ditemukan');
-        navigate('/', { replace: true });
+        navigate('/dashboard', { replace: true });
       } else if (res.status === 'SUBMITTED') {
         if (res.autoSubmitted) {
           toast.warning(
@@ -294,7 +294,7 @@ export function ExamRunnerPage() {
     });
     if (!confirmed) return;
     await persistTimerNow();
-    navigate('/');
+    navigate('/dashboard');
   }, [isPaused, persistTimerNow, navigate]);
 
   useEffect(() => {
