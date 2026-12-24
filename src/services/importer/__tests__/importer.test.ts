@@ -9,6 +9,7 @@ import { collectPendingLocalImages, resolveDraftImagesFromLookup } from '../loca
 import { suggestDefaultDurationMinutes } from '../schemas';
 import {
   buildSampleXlsxWorkbook,
+  buildSampleZipArchive,
   SAMPLE_CSV_TEMPLATE,
   SAMPLE_JSON_TEMPLATE,
 } from '../templates';
@@ -208,5 +209,27 @@ Tes IQ,IQ-FIG,STANDARD,fig_001_soal.png,fig_001_a.png,fig_001_b.png,A`;
     expect(collectPendingLocalImages(zipDraft)).toHaveLength(0);
     expect(zipDraft.questions[0].imageUrl).toContain('data:image/png;base64,');
     expect(zipDraft.questions[0].options[0].imageUrl).toContain('data:image/png;base64,');
+  });
+
+  it('builds a valid downloadable ZIP + PNG template that imports cleanly with zero unresolved images', async () => {
+    const zipBytes = await buildSampleZipArchive();
+    const archive = await JSZip.loadAsync(zipBytes);
+
+    expect(archive.file('soal.csv')).not.toBeNull();
+    expect(archive.file('README-PANDUAN.txt')).not.toBeNull();
+    expect(archive.file('images/soal_figural_01.png')).not.toBeNull();
+    expect(archive.file('images/opsi_01_a.png')).not.toBeNull();
+    expect(archive.file('images/opsi_01_d.png')).not.toBeNull();
+
+    const zipDraft = await parseZipQuestions(zipBytes, 'template-soal-gambar-cbt.zip');
+    expect(zipDraft.sourceFormat).toBe('ZIP');
+    expect(zipDraft.errors).toHaveLength(0);
+    expect(zipDraft.questions).toHaveLength(6);
+    expect(collectPendingLocalImages(zipDraft)).toHaveLength(0);
+
+    const figural = zipDraft.questions.find((q) => q.topic === 'Figural - Serial');
+    expect(figural?.imageUrl).toContain('data:image/png;base64,');
+    expect(figural?.options.find((o) => o.label === 'A')?.imageUrl).toContain('data:image/png;base64,');
+    expect(figural?.options.find((o) => o.label === 'D')?.imageUrl).toContain('data:image/png;base64,');
   });
 });

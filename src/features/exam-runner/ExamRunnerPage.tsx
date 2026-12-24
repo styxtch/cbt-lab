@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Check,
@@ -17,13 +17,17 @@ import {
   Sun,
   X,
 } from 'lucide-react';
+import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
 import { confirmDialog } from '../../stores/useConfirmStore';
 import { useExamStore } from '../../stores/useExamStore';
 import { usePreferencesStore } from '../../stores/usePreferencesStore';
 import { toast } from '../../stores/useToastStore';
+import type { ResumeExamRouteState } from '../../utils/confirmResumeSession';
 import { formatCountdown } from '../../utils/formatTime';
 import { Button } from '../../components/ui/Button';
 import { Card, CardContent } from '../../components/ui/Card';
+import { BknCatExamView } from './BknCatExamView';
+import { ExamCountdownModal } from './ExamCountdownModal';
 import { QuestionCard } from './QuestionCard';
 import { QuestionGrid } from './QuestionGrid';
 import { TimerBadge } from './TimerBadge';
@@ -39,10 +43,25 @@ const SHORTCUT_LIST = [
 export function ExamRunnerPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const initialRouteState = (location.state as ResumeExamRouteState | null) ?? null;
+
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerPresence = useAnimatedPresence(drawerOpen, 300);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [countdownSeconds, setCountdownSeconds] = useState<number | null>(
+    initialRouteState?.showCountdown ? 3 : null
+  );
+  const [countdownMode] = useState<'START' | 'RESUME'>(
+    initialRouteState?.countdownMode ?? 'RESUME'
+  );
+  const autoResumeAfterCountdownRef = useRef(
+    Boolean(initialRouteState?.autoResumeAfterCountdown)
+  );
   const shortcutRef = useRef<HTMLDivElement>(null);
+
+  const isCountingDown = countdownSeconds !== null && countdownSeconds > 0;
 
   const session = useExamStore((s) => s.session);
   const questions = useExamStore((s) => s.questions);
@@ -60,6 +79,7 @@ export function ExamRunnerPage() {
   const toggleFlag = useExamStore((s) => s.toggleFlag);
   const pauseExam = useExamStore((s) => s.pauseExam);
   const resumeExam = useExamStore((s) => s.resumeExam);
+  const resetTickClock = useExamStore((s) => s.resetTickClock);
   const tickTimer = useExamStore((s) => s.tickTimer);
   const persistTimerNow = useExamStore((s) => s.persistTimerNow);
   const submitActiveSession = useExamStore((s) => s.submitActiveSession);
@@ -137,8 +157,45 @@ export function ExamRunnerPage() {
     }
   };
 
+  // Clear route countdown state once captured so browser refresh doesn't replay countdown
   useEffect(() => {
-    if (!session || session.status !== 'IN_PROGRESS') return;
+    if (initialRouteState?.showCountdown) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 3 -> 2 -> 1 readiness countdown once session is loaded
+  useEffect(() => {
+    if (!isCountingDown || loading || !session || questions.length === 0) return;
+
+    const timer = window.setTimeout(() => {
+      if (countdownSeconds !== null && countdownSeconds > 1) {
+        setCountdownSeconds(countdownSeconds - 1);
+      } else {
+        setCountdownSeconds(null);
+        if (autoResumeAfterCountdownRef.current && isPaused) {
+          void resumeExam();
+        } else {
+          resetTickClock();
+        }
+      }
+    }, 1000);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    isCountingDown,
+    countdownSeconds,
+    loading,
+    session,
+    questions.length,
+    isPaused,
+    resumeExam,
+    resetTickClock,
+  ]);
+
+  useEffect(() => {
+    if (!session || session.status !== 'IN_PROGRESS' || isCountingDown) return;
 
     const runTick = async () => {
       const res = await tickTimer();
@@ -173,7 +230,7 @@ export function ExamRunnerPage() {
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
-  }, [session, tickTimer, persistTimerNow, navigate]);
+  }, [session, isCountingDown, tickTimer, persistTimerNow, navigate]);
 
   const handleRequestFinish = useCallback(async () => {
     if (!session) return;
@@ -183,22 +240,37 @@ export function ExamRunnerPage() {
     const answered = questions.filter((q) => q.selectedOptionLabel !== null).length;
     const unanswered = questions.length - answered;
     const flagged = questions.filter((q) => q.isFlagged).length;
+    const isBknMode = session.runnerUiMode === 'BKN_CAT';
+
+    const summaryItems: Array<{
+      label: string;
+      value: number;
+      tone: 'success' | 'danger' | 'warning' | 'neutral';
+    }> = [
+      { label: 'Terjawab', value: answered, tone: 'success' },
+      { label: 'Kosong', value: unanswered, tone: unanswered > 0 ? 'danger' : 'neutral' },
+    ];
+    if (!isBknMode || flagged > 0) {
+      summaryItems.push({
+        label: 'Ragu-ragu',
+        value: flagged,
+        tone: flagged > 0 ? 'warning' : 'neutral',
+      });
+    }
 
     const confirmed = await confirmDialog({
       title: 'Kumpulkan Ujian Sekarang?',
       description:
         unanswered > 0 || flagged > 0
-          ? 'Masih ada soal yang belum dijawab atau ditandai ragu-ragu. Setelah dikumpulkan, jawaban tidak dapat diubah lagi.'
+          ? isBknMode
+            ? 'Masih ada soal berwarna merah (belum disimpan). Setelah dikumpulkan, jawaban tidak dapat diubah lagi.'
+            : 'Masih ada soal yang belum dijawab atau ditandai ragu-ragu. Setelah dikumpulkan, jawaban tidak dapat diubah lagi.'
           : 'Semua soal sudah terjawab. Kumpulkan sekarang untuk langsung melihat skor dan pembahasan.',
       variant: unanswered > 0 || flagged > 0 ? 'warning' : 'info',
       confirmText: 'Ya, Kumpulkan',
       cancelText: 'Kembali ke Soal',
       preventBackdropClose: true,
-      summaryItems: [
-        { label: 'Terjawab', value: answered, tone: 'success' },
-        { label: 'Kosong', value: unanswered, tone: unanswered > 0 ? 'danger' : 'neutral' },
-        { label: 'Ragu-ragu', value: flagged, tone: flagged > 0 ? 'warning' : 'neutral' },
-      ],
+      summaryItems,
     });
 
     if (!confirmed) return;
@@ -226,7 +298,7 @@ export function ExamRunnerPage() {
   }, [isPaused, persistTimerNow, navigate]);
 
   useEffect(() => {
-    if (!session || questions.length === 0) return;
+    if (!session || questions.length === 0 || session.runnerUiMode === 'BKN_CAT' || isCountingDown) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -283,6 +355,7 @@ export function ExamRunnerPage() {
     drawerOpen,
     shortcutsOpen,
     isPaused,
+    isCountingDown,
     goToIndex,
     toggleFlag,
     clearAnswer,
@@ -293,40 +366,79 @@ export function ExamRunnerPage() {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="flex items-center gap-2.5 text-sm font-medium text-slate-500 dark:text-obs-text-secondary">
-          <Loader2 className="h-5 w-5 animate-spin text-blue-600 dark:text-obs-accent" />
+          <Loader2 className="h-5 w-5 animate-spin text-brand dark:text-brand-tint" />
           Memuat ruang ujian...
         </div>
       </div>
     );
   }
 
+  if (session.runnerUiMode === 'BKN_CAT') {
+    return (
+      <>
+        <BknCatExamView
+          session={session}
+          questions={questions}
+          currentIndex={currentIndex}
+          remainingSeconds={remainingSeconds}
+          isPaused={isPaused && !isCountingDown}
+          isLocked={isCountingDown}
+          submitting={submitting}
+          onGoToIndex={goToIndex}
+          onSaveAnswer={selectOption}
+          onPause={pauseExam}
+          onResume={resumeExam}
+          onFinish={handleRequestFinish}
+          onExit={handleRequestExit}
+        />
+        {isCountingDown && countdownSeconds !== null && (
+          <ExamCountdownModal
+            seconds={countdownSeconds}
+            mode={countdownMode}
+            sessionTitle={session.title}
+            totalQuestions={questions.length}
+            remainingSeconds={remainingSeconds}
+            isBknLight
+          />
+        )}
+      </>
+    );
+  }
+
   const activeQuestion = questions[currentIndex];
   const answeredCount = questions.filter((q) => q.selectedOptionLabel !== null).length;
+  const progressPct = questions.length > 0 ? Math.round((answeredCount / questions.length) * 100) : 0;
 
   return (
     <div className="flex min-h-screen flex-col">
-      {/* Sticky Exam Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md dark:border-obs-border-subtle dark:bg-obs-sidebar/95">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-6">
+      {/* Sticky Exam Top Bar with Progress Rail */}
+      <header className="sticky top-0 z-30 border-b border-slate-900/8 bg-[#F5F7FB]/85 backdrop-blur-xl dark:border-white/8 dark:bg-obs-canvas/85">
+        <div className="h-[3px] w-full overflow-hidden bg-slate-900/6 dark:bg-white/6">
+          <div
+            className="h-full bg-brand transition-[width] duration-300 ease-out"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+        <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-2 px-3 sm:h-16 sm:px-6">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={handleRequestExit}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text dark:hover:bg-obs-hover"
+              className="inline-flex h-[36px] items-center gap-1.5 rounded-[10px] border border-slate-900/10 bg-white px-3 text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:bg-light-elevated dark:border-white/10 dark:bg-obs-card dark:text-obs-text dark:shadow-none dark:hover:bg-obs-elevated"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Keluar</span>
             </button>
             <div className="min-w-0">
-              <div className="truncate text-sm font-semibold text-slate-900 dark:text-obs-text">
+              <div className="truncate text-sm font-bold text-slate-900 dark:text-obs-text">
                 {session.title}
               </div>
-              <div className="hidden items-center gap-2 text-[11px] text-slate-500 dark:text-obs-text-secondary sm:flex">
-                <span>
+              <div className="hidden items-center gap-2 text-[11.5px] text-slate-500 dark:text-obs-text-secondary sm:flex">
+                <span className="tabular-nums-mono">
                   {answeredCount}/{questions.length} terjawab
                 </span>
                 <span>·</span>
-                <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-obs-accent-tint">
+                <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-obs-accent-tint">
                   {saveState === 'saving' ? (
                     <>
                       <Loader2 className="h-3 w-3 animate-spin" /> Menyimpan...
@@ -341,8 +453,9 @@ export function ExamRunnerPage() {
             </div>
           </div>
 
+          {/* Right Header Controls — Exact preserved order: Keyboard -> Theme -> Fullscreen -> A- A+ -> Pause -> Timer */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {/* Keyboard Shortcuts Popover (Desktop) */}
+            {/* 1. Keyboard Shortcuts Popover (Desktop) */}
             <div ref={shortcutRef} className="relative hidden lg:block">
               <button
                 type="button"
@@ -350,19 +463,19 @@ export function ExamRunnerPage() {
                 aria-label="Pintasan Keyboard"
                 aria-expanded={shortcutsOpen}
                 onClick={() => setShortcutsOpen((prev) => !prev)}
-                className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
+                className={`flex h-[38px] w-[38px] items-center justify-center rounded-[11px] border shadow-xs transition-colors dark:shadow-none ${
                   shortcutsOpen
-                    ? 'border-blue-500 bg-blue-50 text-blue-600 dark:border-obs-accent dark:bg-[#10B981]/12 dark:text-obs-accent-tint'
-                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary dark:hover:bg-obs-hover dark:hover:text-obs-text'
+                    ? 'border-brand bg-[#3B5BDB]/10 text-brand dark:border-brand dark:bg-[#3B5BDB]/16 dark:text-brand-tint'
+                    : 'border-slate-900/10 bg-white text-slate-600 hover:bg-light-elevated hover:text-slate-900 dark:border-white/10 dark:bg-obs-card dark:text-obs-text-secondary dark:hover:bg-obs-elevated dark:hover:text-obs-text'
                 }`}
               >
                 <Keyboard className="h-4 w-4" />
               </button>
 
               {shortcutsOpen && (
-                <div className="animate-modal-enter obs-overlay-shadow absolute right-0 top-11 z-40 w-72 rounded-xl border border-slate-200 bg-white p-4 shadow-xl dark:border-obs-border dark:bg-obs-card">
+                <div className="animate-modal-enter obs-overlay-shadow absolute right-0 top-12 z-40 w-72 rounded-2xl border border-slate-900/10 bg-white p-4 shadow-xl dark:border-white/12 dark:bg-obs-card">
                   <div className="mb-3 flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-900 dark:text-obs-text">
+                    <span className="text-xs font-bold text-slate-900 dark:text-obs-text">
                       Pintasan Keyboard
                     </span>
                     <button
@@ -385,7 +498,7 @@ export function ExamRunnerPage() {
                                   {item.sep}
                                 </span>
                               )}
-                              <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text">
+                              <kbd className="rounded-md border border-slate-900/10 bg-light-elevated px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700 dark:border-white/10 dark:bg-obs-elevated dark:text-obs-text">
                                 {k}
                               </kbd>
                             </span>
@@ -398,36 +511,36 @@ export function ExamRunnerPage() {
               )}
             </div>
 
-            {/* Theme Toggle (Dark / Light) */}
+            {/* 2. Theme Toggle (Dark / Light) */}
             <button
               type="button"
               onClick={toggleTheme}
               title={theme === 'dark' ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
               aria-label={theme === 'dark' ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary dark:hover:bg-obs-hover dark:hover:text-obs-text"
+              className="flex h-[38px] w-[38px] items-center justify-center rounded-[11px] border border-slate-900/10 bg-white text-slate-600 shadow-xs transition-colors hover:bg-light-elevated hover:text-slate-900 dark:border-white/10 dark:bg-obs-card dark:text-obs-text-secondary dark:shadow-none dark:hover:bg-obs-elevated dark:hover:text-obs-text"
             >
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
 
-            {/* Fullscreen Toggle */}
+            {/* 3. Fullscreen Toggle */}
             <button
               type="button"
               title={isFullscreen ? 'Keluar layar penuh' : 'Mode layar penuh'}
               aria-label={isFullscreen ? 'Keluar layar penuh' : 'Mode layar penuh'}
               onClick={() => void toggleFullscreen()}
-              className="hidden h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary dark:hover:bg-obs-hover dark:hover:text-obs-text sm:flex"
+              className="hidden h-[38px] w-[38px] items-center justify-center rounded-[11px] border border-slate-900/10 bg-white text-slate-600 shadow-xs transition-colors hover:bg-light-elevated hover:text-slate-900 dark:border-white/10 dark:bg-obs-card dark:text-obs-text-secondary dark:shadow-none dark:hover:bg-obs-elevated dark:hover:text-obs-text sm:flex"
             >
               {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             </button>
 
-            {/* Font size adjuster */}
-            <div className="hidden h-9 items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-obs-border dark:bg-obs-elevated sm:flex">
+            {/* 4. Font size adjuster (A- / A+) */}
+            <div className="hidden h-[38px] items-center rounded-[11px] border border-slate-900/10 bg-white p-[3px] shadow-xs dark:border-white/10 dark:bg-obs-card dark:shadow-none sm:flex">
               <button
                 type="button"
                 title="Perkecil teks soal"
                 onClick={() => cycleFontSize('down')}
                 disabled={fontSize === 'normal'}
-                className="flex h-full items-center justify-center rounded-md px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-white disabled:opacity-40 dark:text-obs-text-secondary dark:hover:bg-obs-hover dark:hover:text-obs-text"
+                className="flex h-full items-center justify-center rounded-[8px] px-2.5 text-xs font-bold text-slate-600 transition-colors hover:bg-light-elevated hover:text-slate-900 disabled:opacity-40 dark:text-obs-text-secondary dark:hover:bg-obs-elevated dark:hover:text-obs-text"
               >
                 A-
               </button>
@@ -436,22 +549,22 @@ export function ExamRunnerPage() {
                 title="Perbesar teks soal"
                 onClick={() => cycleFontSize('up')}
                 disabled={fontSize === 'xlarge'}
-                className="flex h-full items-center justify-center rounded-md px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-white disabled:opacity-40 dark:text-obs-text-secondary dark:hover:bg-obs-hover dark:hover:text-obs-text"
+                className="flex h-full items-center justify-center rounded-[8px] px-2.5 text-xs font-bold text-slate-600 transition-colors hover:bg-light-elevated hover:text-slate-900 disabled:opacity-40 dark:text-obs-text-secondary dark:hover:bg-obs-elevated dark:hover:text-obs-text"
               >
                 A+
               </button>
             </div>
 
-            {/* Pause button (only if allowPause enabled) */}
+            {/* 5. Pause button (only if allowPause enabled) */}
             {session.allowPause && (
               <button
                 type="button"
                 onClick={() => (isPaused ? void resumeExam() : void pauseExam())}
                 title={isPaused ? 'Lanjutkan timer ujian' : 'Jeda timer sementara'}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex h-[38px] items-center gap-1.5 rounded-[11px] border px-3 text-xs font-semibold shadow-xs transition-colors dark:shadow-none ${
                   isPaused
-                    ? 'border-emerald-500 bg-emerald-500 text-white dark:border-obs-accent dark:bg-obs-accent dark:text-obs-canvas'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text dark:hover:bg-obs-hover'
+                    ? 'border-brand bg-brand text-white'
+                    : 'border-slate-900/10 bg-white text-slate-700 hover:bg-light-elevated dark:border-white/10 dark:bg-obs-card dark:text-obs-text dark:hover:bg-obs-elevated'
                 }`}
               >
                 {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
@@ -459,13 +572,14 @@ export function ExamRunnerPage() {
               </button>
             )}
 
+            {/* 6. Timer Badge */}
             <TimerBadge remainingSeconds={remainingSeconds} />
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="relative mx-auto grid w-full max-w-7xl flex-1 gap-6 px-3 py-5 pb-24 sm:px-6 lg:grid-cols-12 lg:py-7 lg:pb-8">
+      <main className="relative mx-auto grid w-full max-w-[1280px] flex-1 gap-6 px-3 py-5 pb-24 sm:px-6 lg:grid-cols-12 lg:py-6 lg:pb-10">
         <div className="min-w-0 lg:col-span-8">
           <QuestionCard
             question={activeQuestion}
@@ -485,7 +599,7 @@ export function ExamRunnerPage() {
 
         {/* Desktop Sidebar Navigation Panel */}
         <aside className="hidden lg:col-span-4 lg:block">
-          <Card className="sticky top-22">
+          <Card className="sticky top-[88px] rounded-[20px]">
             <CardContent className="p-5">
               <QuestionGrid
                 questions={questions}
@@ -499,7 +613,7 @@ export function ExamRunnerPage() {
         </aside>
 
         {/* Pause Overlay Screen */}
-        {isPaused && (
+        {isPaused && !isCountingDown && (
           <div className="fixed inset-0 top-14 z-30 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-md dark:bg-black/75 sm:top-16">
             <Card className="animate-modal-enter obs-overlay-shadow w-full max-w-md text-center">
               <CardContent className="p-7">
@@ -535,13 +649,13 @@ export function ExamRunnerPage() {
       </main>
 
       {/* Mobile Sticky Bottom Bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur-md dark:border-obs-border-subtle dark:bg-obs-sidebar/95 lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-900/8 bg-white/95 px-3 py-2.5 backdrop-blur-md dark:border-white/8 dark:bg-obs-sidebar/95 lg:hidden">
         <div className="mx-auto flex max-w-lg items-center justify-between gap-2">
           <button
             type="button"
             disabled={currentIndex === 0 || isPaused}
             onClick={() => goToIndex(currentIndex - 1)}
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 disabled:opacity-40 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text"
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-900/10 bg-white text-slate-700 disabled:opacity-40 dark:border-white/10 dark:bg-obs-elevated dark:text-obs-text"
             aria-label="Soal sebelumnya"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -553,8 +667,8 @@ export function ExamRunnerPage() {
             onClick={() => void toggleFlag()}
             className={`flex h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold disabled:opacity-40 ${
               activeQuestion.isFlagged
-                ? 'border-amber-500 bg-amber-400 text-slate-950 dark:border-obs-amber dark:bg-obs-amber dark:text-obs-canvas'
-                : 'border-slate-200 bg-white text-slate-700 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text'
+                ? 'border-amber-500 bg-amber-400 text-slate-950 dark:border-obs-amber dark:bg-obs-amber dark:text-slate-950'
+                : 'border-slate-900/10 bg-white text-slate-700 dark:border-white/10 dark:bg-obs-elevated dark:text-obs-text'
             }`}
           >
             <Flag className="h-4 w-4" />
@@ -565,9 +679,9 @@ export function ExamRunnerPage() {
             type="button"
             disabled={isPaused}
             onClick={() => setDrawerOpen(true)}
-            className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 disabled:opacity-40 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text"
+            className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-900/10 bg-light-elevated px-3 text-xs font-semibold text-slate-800 disabled:opacity-40 dark:border-white/10 dark:bg-obs-elevated dark:text-obs-text"
           >
-            <LayoutGrid className="h-4 w-4 text-blue-600 dark:text-obs-accent-tint" />
+            <LayoutGrid className="h-4 w-4 text-brand dark:text-brand-tint" />
             <span className="tabular-nums-mono">
               {answeredCount}/{questions.length}
             </span>
@@ -578,7 +692,7 @@ export function ExamRunnerPage() {
               type="button"
               disabled={isPaused}
               onClick={() => void handleRequestFinish()}
-              className="flex h-11 items-center justify-center rounded-xl bg-blue-600 px-3.5 text-xs font-semibold text-white disabled:opacity-40 dark:bg-obs-accent dark:text-obs-canvas"
+              className="flex h-11 items-center justify-center rounded-xl bg-brand px-3.5 text-xs font-semibold text-white disabled:opacity-40"
             >
               Selesai
             </button>
@@ -587,7 +701,7 @@ export function ExamRunnerPage() {
               type="button"
               disabled={isPaused}
               onClick={() => goToIndex(currentIndex + 1)}
-              className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white disabled:opacity-40 dark:bg-obs-accent dark:text-obs-canvas"
+              className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-white disabled:opacity-40"
               aria-label="Soal berikutnya"
             >
               <ChevronRight className="h-5 w-5" />
@@ -596,14 +710,23 @@ export function ExamRunnerPage() {
         </div>
       </div>
 
-      {/* Mobile Bottom-Sheet Drawer for Question Grid */}
-      {drawerOpen && (
+      {/* Mobile Bottom-Sheet Drawer for Question Grid (Two-Way Slide Animation) */}
+      {drawerPresence.mounted && (
         <div className="fixed inset-0 z-40 flex items-end lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs dark:bg-black/65"
+            className={`sheet-backdrop-transition fixed inset-0 bg-slate-950/50 backdrop-blur-xs dark:bg-black/65 ${
+              drawerPresence.visible ? 'opacity-100' : 'opacity-0'
+            }`}
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="obs-overlay-shadow relative z-10 max-h-[82vh] w-full overflow-y-auto rounded-t-2xl border-t border-slate-200 bg-white p-5 shadow-2xl dark:border-obs-border dark:bg-obs-card">
+          <div
+            className={`sheet-panel-transition obs-overlay-shadow relative z-10 max-h-[82vh] w-full overflow-y-auto rounded-t-[24px] border-t border-slate-200 bg-white px-5 pb-5 pt-3 shadow-2xl dark:border-obs-border dark:bg-obs-card ${
+              drawerPresence.visible ? 'translate-y-0' : 'translate-y-full'
+            }`}
+          >
+            <div className="mb-2.5 flex justify-center">
+              <div className="h-1 w-10 rounded-full bg-slate-300 dark:bg-white/20" />
+            </div>
             <div className="mb-3 flex items-center justify-between">
               <span className="text-sm font-semibold text-slate-900 dark:text-obs-text">
                 Pilih Nomor Soal
@@ -628,6 +751,17 @@ export function ExamRunnerPage() {
             />
           </div>
         </div>
+      )}
+
+      {/* 3-2-1 Readiness Countdown Overlay */}
+      {isCountingDown && countdownSeconds !== null && (
+        <ExamCountdownModal
+          seconds={countdownSeconds}
+          mode={countdownMode}
+          sessionTitle={session.title}
+          totalQuestions={questions.length}
+          remainingSeconds={remainingSeconds}
+        />
       )}
     </div>
   );

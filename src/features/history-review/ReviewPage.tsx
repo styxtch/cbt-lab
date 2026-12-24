@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { db } from '../../db/database';
 import type { SessionAnswer } from '../../db/types';
+import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
 import { usePreferencesStore } from '../../stores/usePreferencesStore';
 import { formatDurationReadable } from '../../utils/formatTime';
 import { Badge } from '../../components/ui/Badge';
@@ -47,6 +48,7 @@ export function ReviewPage() {
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [activeAnswerId, setActiveAnswerId] = useState<string>('');
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerPresence = useAnimatedPresence(drawerOpen, 300);
 
   const data = useLiveQuery(async () => {
     if (!sessionId) return null;
@@ -181,14 +183,14 @@ export function ReviewPage() {
         </div>
 
         {categories.length > 1 && (
-          <div className="flex flex-wrap gap-1 pt-1">
+          <div className="flex flex-wrap gap-1.5 pt-1">
             <button
               type="button"
               onClick={() => setCategoryFilter('ALL')}
-              className={`rounded-md px-2 py-1 text-[11px] font-medium ${
+              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
                 categoryFilter === 'ALL'
-                  ? 'bg-blue-600 text-white dark:bg-obs-accent dark:text-obs-canvas dark:font-semibold'
-                  : 'bg-slate-100 text-slate-600 dark:bg-obs-elevated dark:text-obs-text-secondary dark:hover:bg-obs-hover'
+                  ? 'border-[#3B5BDB]/25 bg-[#3B5BDB]/10 text-brand dark:border-[#849DFF]/30 dark:bg-[#3B5BDB]/16 dark:text-brand-tint'
+                  : 'border-slate-900/8 bg-light-elevated text-slate-600 dark:border-white/8 dark:bg-obs-elevated dark:text-obs-text-secondary dark:hover:bg-obs-hover'
               }`}
             >
               Semua Kategori
@@ -198,10 +200,10 @@ export function ReviewPage() {
                 key={code}
                 type="button"
                 onClick={() => setCategoryFilter(code)}
-                className={`rounded-md px-2 py-1 text-[11px] font-medium ${
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
                   categoryFilter === code
-                    ? 'bg-blue-600 text-white dark:bg-obs-accent dark:text-obs-canvas dark:font-semibold'
-                    : 'bg-slate-100 text-slate-600 dark:bg-obs-elevated dark:text-obs-text-secondary dark:hover:bg-obs-hover'
+                    ? 'border-[#3B5BDB]/25 bg-[#3B5BDB]/10 text-brand dark:border-[#849DFF]/30 dark:bg-[#3B5BDB]/16 dark:text-brand-tint'
+                    : 'border-slate-900/8 bg-light-elevated text-slate-600 dark:border-white/8 dark:bg-obs-elevated dark:text-obs-text-secondary dark:hover:bg-obs-hover'
                 }`}
               >
                 {code}
@@ -243,9 +245,9 @@ export function ReviewPage() {
                     setActiveAnswerId(ans.id);
                     if (closeOnPick) setDrawerOpen(false);
                   }}
-                  className={`tabular-nums-mono relative flex h-10 items-center justify-center rounded-lg border text-xs transition-all ${colorClass} ${
+                  className={`tabular-nums-mono relative flex h-[38px] items-center justify-center rounded-[10px] border text-xs font-bold transition-all ${colorClass} ${
                     isCurrent
-                      ? 'ring-2 ring-blue-600 ring-offset-2 font-bold dark:ring-obs-text dark:ring-offset-obs-card'
+                      ? 'ring-2 ring-brand ring-offset-2 dark:ring-offset-obs-card'
                       : ''
                   }`}
                 >
@@ -356,7 +358,7 @@ export function ReviewPage() {
                   : snap.options.map((o) => o.label);
 
               return (
-                <Card>
+                <Card className="rounded-[22px]">
                   <CardContent className="p-5 sm:p-7">
                     {/* Card Header */}
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 dark:border-obs-border-subtle">
@@ -567,14 +569,23 @@ export function ReviewPage() {
         </aside>
       </div>
 
-      {/* Mobile Drawer */}
-      {drawerOpen && (
+      {/* Mobile Drawer (Two-Way Slide Animation) */}
+      {drawerPresence.mounted && (
         <div className="fixed inset-0 z-40 flex items-end lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs dark:bg-black/65"
+            className={`sheet-backdrop-transition fixed inset-0 bg-slate-950/50 backdrop-blur-xs dark:bg-black/65 ${
+              drawerPresence.visible ? 'opacity-100' : 'opacity-0'
+            }`}
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="obs-overlay-shadow relative z-10 max-h-[82vh] w-full overflow-y-auto rounded-t-2xl border-t border-slate-200 bg-white p-5 shadow-2xl dark:border-obs-border dark:bg-obs-card">
+          <div
+            className={`sheet-panel-transition obs-overlay-shadow relative z-10 max-h-[82vh] w-full overflow-y-auto rounded-t-[24px] border-t border-slate-200 bg-white px-5 pb-5 pt-3 shadow-2xl dark:border-obs-border dark:bg-obs-card ${
+              drawerPresence.visible ? 'translate-y-0' : 'translate-y-full'
+            }`}
+          >
+            <div className="mb-2.5 flex justify-center">
+              <div className="h-1 w-10 rounded-full bg-slate-300 dark:bg-white/20" />
+            </div>
             <div className="mb-3 flex items-center justify-between">
               <span className="text-sm font-semibold text-slate-900 dark:text-obs-text">
                 Navigasi Review Soal

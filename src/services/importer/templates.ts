@@ -1,3 +1,4 @@
+import JSZip from 'jszip';
 import * as XLSX from 'xlsx';
 import { db } from '../../db/database';
 
@@ -326,6 +327,289 @@ export function buildSampleXlsxWorkbook(): XLSX.WorkBook {
   XLSX.utils.book_append_sheet(wb, sheet, 'BankSoal');
   XLSX.utils.book_append_sheet(wb, guideSheet, 'Panduan');
   return wb;
+}
+
+export const SAMPLE_ZIP_CSV_TEMPLATE = `exam_group,category,sub_category,topic,scoring_type,question,option_a,option_b,option_c,option_d,option_e,correct_option,option_weights,correct_score,wrong_score,passing_grade,explanation,image_url,option_a_image,option_b_image,option_c_image,option_d_image,option_e_image
+CPNS SKD,TWK,,Empat Konsensus Kebangsaan,STANDARD,"Lembaga negara yang berwenang menguji undang-undang terhadap UUD 1945 adalah...",Mahkamah Agung,Mahkamah Konstitusi,Komisi Yudisial,DPR,MPR,B,,5,0,65,"Sesuai Pasal 24C ayat (1) UUD 1945, Mahkamah Konstitusi berwenang menguji UU terhadap UUD 1945.",,,,,,
+CPNS SKD,TIU,,Numerik - Berhitung,STANDARD,"Jika $2x + 6 = 14$, maka nilai dari $3x - 2$ adalah...",8,10,12,14,16,B,,5,0,80,"$2x = 8$ sehingga $x = 4$. Maka $3(4) - 2 = 10$.",,,,,,
+CPNS SKD,TIU,,Figural - Serial,STANDARD,"Perhatikan urutan bentuk berwarna biru pada gambar berikut (lingkaran -> persegi -> ?). Bentuk yang paling tepat untuk mengisi kotak bertanda tanya adalah...",Segitiga biru,Lingkaran biru,Persegi oranye,Belah ketupat hijau,,A,,5,0,80,"Pola seri mempertahankan warna biru dengan bangun datar berbeda (lingkaran, persegi, lalu segitiga biru).",images/soal_figural_01.png,images/opsi_01_a.png,images/opsi_01_b.png,images/opsi_01_c.png,images/opsi_01_d.png,
+CPNS SKD,TKP,,Jejaring Kerja,WEIGHTED_OPTION,"Saat deadline ketat, rekan satu tim mendadak sakit. Sikap Anda adalah...",Membiarkan tugasnya,Mengeluh ke atasan tanpa solusi,Menunggu rekan sembuh,Mengerjakan sendiri tanpa koordinasi,Berkoordinasi dengan tim dan atasan untuk membagi tugas agar target tercapai,,A:1|B:2|C:3|D:4|E:5,5,0,166,"Opsi E bernilai 5 karena mengutamakan kolaborasi dan pencapaian target tim.",,,,,,
+CPNS SKB,SKB-TI,,Keamanan Informasi & OWASP,STANDARD,"Cara paling efektif mencegah serangan SQL Injection pada aplikasi web adalah...",Menyembunyikan URL login,Menggunakan parameterized queries (prepared statements),Menghapus kolom primary key,Mengganti port HTTP,Mematikan HTTPS,B,,5,0,,"Parameterized queries memisahkan struktur kueri SQL dari input pengguna sehingga input tidak dieksekusi sebagai perintah.",,,,,,
+UTBK-SNBT,PK,,Aljabar & Fungsi,STANDARD,"Jika $f(x) = 3x - 4$ dan $g(x) = x^2 + 1$, maka nilai $(f \\circ g)(2)$ adalah...",7,9,11,13,15,C,,1,0,,"$g(2) = 2^2 + 1 = 5$, lalu $f(5) = 3(5) - 4 = 11$.",,,,,,
+`;
+
+export const SAMPLE_ZIP_README = `============================================================
+PANDUAN FORMAT ZIP & GAMBAR — CBT LAB SIMULATOR
+============================================================
+
+1. STRUKTUR FOLDER DI DALAM ZIP
+------------------------------------------------------------
+template-soal-gambar-cbt.zip
+├── soal.csv                     (File utama daftar soal)
+├── README-PANDUAN.txt           (Panduan ini)
+└── images/                      (Folder khusus file gambar)
+    ├── soal_figural_01.png      (Contoh gambar pertanyaan)
+    ├── opsi_01_a.png            (Contoh gambar opsi A)
+    ├── opsi_01_b.png            (Contoh gambar opsi B)
+    ├── opsi_01_c.png            (Contoh gambar opsi C)
+    └── opsi_01_d.png            (Contoh gambar opsi D)
+
+File .zip ini bisa langsung Anda unggah ulang di menu
+"Bank Soal -> Import Soal" untuk melihat contoh hasilnya.
+
+2. CARA MENGGUNAKAN GAMBAR PADA SOAL & OPSI A-E
+------------------------------------------------------------
+- Format gambar didukung : .png, .jpg, .jpeg, .webp, .gif, .svg
+- Gambar pertanyaan      : isi pada kolom "image_url"
+- Gambar opsi jawaban    : isi pada kolom "option_a_image" s/d "option_e_image"
+- Penulisan path gambar  : cukup tulis path relatif dari root ZIP
+  (contoh: images/soal_figural_01.png) atau cukup nama filenya
+  (contoh: soal_figural_01.png) — sistem akan mencocokkan otomatis.
+- Opsi khusus gambar     : jika opsi jawaban hanya berupa gambar (misal soal
+  figural), kolom teks "option_a" s/d "option_e" boleh dikosongkan.
+- Penamaan file unik     : untuk paket soal besar (misal 110 soal), gunakan
+  nama file unik per nomor soal agar tidak saling menimpa di folder images/,
+  misalnya:
+    - images/tiu_056_soal.png
+    - images/tiu_056_opsi_a.png s/d images/tiu_056_opsi_e.png
+- Alternatif selain ZIP  : kolom gambar juga mendukung URL publik (https://...)
+  atau Data URL (data:image/...).
+
+3. RINGKASAN KOLOM CSV
+------------------------------------------------------------
+- exam_group      : Jenis ujian (CPNS SKD, CPNS SKB, UTBK-SNBT, Tes IQ)
+- category        : Kode subtes (TWK, TIU, TKP, SKB-TI, PK, IQ-FIG, dll.)
+- sub_category    : Sub-kategori (opsional)
+- topic           : Sub-materi / kisi-kisi (opsional, untuk analitik skor)
+- scoring_type    : STANDARD (benar/salah) atau WEIGHTED_OPTION (TKP 1-5)
+- question        : Teks soal (mendukung rumus LaTeX: $x^2 + 1$)
+- option_a..e     : Teks pilihan jawaban A sampai E (boleh kosong jika pakai gambar)
+- correct_option  : Kunci jawaban (A-E) khusus tipe STANDARD
+- option_weights  : Bobot nilai khusus WEIGHTED_OPTION, contoh: A:1|B:2|C:3|D:4|E:5
+- correct_score   : Poin benar (contoh: 5 untuk CPNS, 1 untuk UTBK)
+- wrong_score     : Poin salah (contoh: 0)
+- passing_grade   : Ambang batas kategori (opsional, contoh: 65 / 80 / 166)
+- explanation     : Pembahasan soal (mendukung LaTeX)
+- image_url       : Path/nama file gambar pertanyaan (contoh: images/soal_01.png)
+- option_a_image  : Path/nama file gambar opsi A (begitu pula option_b_image..option_e_image)
+
+4. CARA PACKING ULANG MENJADI ZIP
+------------------------------------------------------------
+1. Simpan daftar soal Anda sebagai 1 file soal.csv (UTF-8) bersama folder images/.
+2. Pastikan setiap nama file di kolom image_url & option_a_image..option_e_image
+   sama persis dengan nama file di dalam folder images/.
+3. Blok file soal.csv dan folder images/ -> klik kanan -> Compress to ZIP file.
+4. Unggah file .zip tersebut di menu "Bank Soal -> Import Soal" pada CBT Lab.
+`;
+
+// Minimal valid 1x1 transparent PNG fallback for headless/Node environments (e.g. Vitest)
+const FALLBACK_TINY_PNG = new Uint8Array([
+  137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0,
+  0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 156, 99, 248, 255, 255, 63, 0, 5, 254, 2,
+  254, 167, 53, 129, 132, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
+]);
+
+function drawRoundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+async function renderCanvasToPngBytes(
+  width: number,
+  height: number,
+  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void
+): Promise<Uint8Array> {
+  if (typeof document === 'undefined') {
+    return FALLBACK_TINY_PNG;
+  }
+  try {
+    const scale = 2; // 2x retina crispness
+    const canvas = document.createElement('canvas');
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return FALLBACK_TINY_PNG;
+
+    ctx.scale(scale, scale);
+    draw(ctx, width, height);
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), 'image/png')
+    );
+    if (!blob) return FALLBACK_TINY_PNG;
+    return new Uint8Array(await blob.arrayBuffer());
+  } catch {
+    return FALLBACK_TINY_PNG;
+  }
+}
+
+async function generateSampleZipPngImages(): Promise<Record<string, Uint8Array>> {
+  const stemPng = await renderCanvasToPngBytes(360, 110, (ctx, w, h) => {
+    // Card background
+    drawRoundedRectPath(ctx, 0, 0, w, h, 12);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+
+    // Box 1: Blue Circle
+    drawRoundedRectPath(ctx, 14, 15, 80, 80, 10);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fill();
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(54, 55, 22, 0, Math.PI * 2);
+    ctx.fillStyle = '#2563EB';
+    ctx.fill();
+
+    // Arrow 1
+    ctx.strokeStyle = '#64748B';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(104, 55);
+    ctx.lineTo(122, 55);
+    ctx.moveTo(116, 49);
+    ctx.lineTo(122, 55);
+    ctx.lineTo(116, 61);
+    ctx.stroke();
+
+    // Box 2: Blue Square
+    drawRoundedRectPath(ctx, 132, 15, 80, 80, 10);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fill();
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    drawRoundedRectPath(ctx, 152, 35, 40, 40, 5);
+    ctx.fillStyle = '#2563EB';
+    ctx.fill();
+
+    // Arrow 2
+    ctx.strokeStyle = '#64748B';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(222, 55);
+    ctx.lineTo(240, 55);
+    ctx.moveTo(234, 49);
+    ctx.lineTo(240, 55);
+    ctx.lineTo(234, 61);
+    ctx.stroke();
+
+    // Box 3: Dashed '?' Box
+    ctx.save();
+    drawRoundedRectPath(ctx, 250, 15, 96, 80, 10);
+    ctx.fillStyle = '#EFF6FF';
+    ctx.fill();
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = '#2563EB';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = '#2563EB';
+    ctx.font = '800 34px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('?', 298, 57);
+  });
+
+  const optAPng = await renderCanvasToPngBytes(96, 96, (ctx, w, h) => {
+    drawRoundedRectPath(ctx, 0, 0, w, h, 12);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(48, 18);
+    ctx.lineTo(78, 76);
+    ctx.lineTo(18, 76);
+    ctx.closePath();
+    ctx.fillStyle = '#2563EB';
+    ctx.fill();
+  });
+
+  const optBPng = await renderCanvasToPngBytes(96, 96, (ctx, w, h) => {
+    drawRoundedRectPath(ctx, 0, 0, w, h, 12);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(48, 48, 28, 0, Math.PI * 2);
+    ctx.fillStyle = '#2563EB';
+    ctx.fill();
+  });
+
+  const optCPng = await renderCanvasToPngBytes(96, 96, (ctx, w, h) => {
+    drawRoundedRectPath(ctx, 0, 0, w, h, 12);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    drawRoundedRectPath(ctx, 22, 22, 52, 52, 7);
+    ctx.fillStyle = '#EA580C';
+    ctx.fill();
+  });
+
+  const optDPng = await renderCanvasToPngBytes(96, 96, (ctx, w, h) => {
+    drawRoundedRectPath(ctx, 0, 0, w, h, 12);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(48, 16);
+    ctx.lineTo(80, 48);
+    ctx.lineTo(48, 80);
+    ctx.lineTo(16, 48);
+    ctx.closePath();
+    ctx.fillStyle = '#059669';
+    ctx.fill();
+  });
+
+  return {
+    'images/soal_figural_01.png': stemPng,
+    'images/opsi_01_a.png': optAPng,
+    'images/opsi_01_b.png': optBPng,
+    'images/opsi_01_c.png': optCPng,
+    'images/opsi_01_d.png': optDPng,
+  };
+}
+
+export async function buildSampleZipArchive(): Promise<Uint8Array> {
+  const zip = new JSZip();
+  zip.file('soal.csv', SAMPLE_ZIP_CSV_TEMPLATE);
+  zip.file('README-PANDUAN.txt', SAMPLE_ZIP_README);
+
+  const images = await generateSampleZipPngImages();
+  for (const [path, bytes] of Object.entries(images)) {
+    zip.file(path, bytes);
+  }
+
+  return zip.generateAsync({ type: 'uint8array' });
+}
+
+export async function downloadTemplateZip(): Promise<void> {
+  const bytes = await buildSampleZipArchive();
+  const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'application/zip' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'template-soal-gambar-cbt.zip';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 export function downloadTemplateXlsx(): void {

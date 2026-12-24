@@ -39,14 +39,53 @@ describe('sortPackages & isDemoPackage', () => {
     sourceFormat: 'CSV',
   });
 
-  it('sorts packages by newest, oldest, title A-Z/Z-A, question count, and duration', () => {
-    const list = [pA, pB, pC];
-    expect(sortPackages(list, 'newest').map((p) => p.title)).toEqual(['Alpha UTBK', 'Zeta IQ', 'Beta SKB']);
-    expect(sortPackages(list, 'oldest').map((p) => p.title)).toEqual(['Beta SKB', 'Zeta IQ', 'Alpha UTBK']);
-    expect(sortPackages(list, 'title_asc').map((p) => p.title)).toEqual(['Alpha UTBK', 'Beta SKB', 'Zeta IQ']);
-    expect(sortPackages(list, 'title_desc').map((p) => p.title)).toEqual(['Zeta IQ', 'Beta SKB', 'Alpha UTBK']);
-    expect(sortPackages(list, 'questions_desc').map((p) => p.title)).toEqual(['Alpha UTBK', 'Beta SKB', 'Zeta IQ']);
-    expect(sortPackages(list, 'duration_desc').map((p) => p.title)).toEqual(['Beta SKB', 'Alpha UTBK', 'Zeta IQ']);
+  const pD = makePkg({
+    title: 'Demo Alpha SKD',
+    defaultDurationMinutes: 120,
+    categoryRules: [{ categoryId: 'c1', categoryCode: 'C1', categoryName: 'C1', passingGrade: null, questionCount: 110 }],
+    createdAt: 999,
+    isDemo: true,
+    sourceFormat: 'DEMO',
+  });
+
+  it('always places user-created packages above demo packages across all sort modes', () => {
+    const list = [pA, pB, pC, pD];
+    expect(sortPackages(list, 'newest').map((p) => p.title)).toEqual([
+      'Alpha UTBK',
+      'Zeta IQ',
+      'Demo Alpha SKD',
+      'Beta SKB',
+    ]);
+    expect(sortPackages(list, 'oldest').map((p) => p.title)).toEqual([
+      'Zeta IQ',
+      'Alpha UTBK',
+      'Beta SKB',
+      'Demo Alpha SKD',
+    ]);
+    expect(sortPackages(list, 'title_asc').map((p) => p.title)).toEqual([
+      'Alpha UTBK',
+      'Zeta IQ',
+      'Beta SKB',
+      'Demo Alpha SKD',
+    ]);
+    expect(sortPackages(list, 'title_desc').map((p) => p.title)).toEqual([
+      'Zeta IQ',
+      'Alpha UTBK',
+      'Demo Alpha SKD',
+      'Beta SKB',
+    ]);
+    expect(sortPackages(list, 'questions_desc').map((p) => p.title)).toEqual([
+      'Alpha UTBK',
+      'Zeta IQ',
+      'Demo Alpha SKD',
+      'Beta SKB',
+    ]);
+    expect(sortPackages(list, 'duration_desc').map((p) => p.title)).toEqual([
+      'Alpha UTBK',
+      'Zeta IQ',
+      'Demo Alpha SKD',
+      'Beta SKB',
+    ]);
   });
 
   it('identifies demo packages via isDemo flag or DEMO sourceFormat', () => {

@@ -11,10 +11,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import { db } from '../../db/database';
+import type { ExamSession } from '../../db/types';
 import { sessionRepo } from '../../repositories/sessionRepo';
 import { reconcileExpiredSessions } from '../../services/examEngine';
 import { confirmDialog } from '../../stores/useConfirmStore';
 import { toast } from '../../stores/useToastStore';
+import { confirmResumeSession, type ResumeExamRouteState } from '../../utils/confirmResumeSession';
 import { formatDateTimeId, formatDurationReadable } from '../../utils/formatTime';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -66,6 +68,17 @@ export function HistoryPage() {
     () => filtered.slice((safePage - 1) * HISTORY_PAGE_SIZE, safePage * HISTORY_PAGE_SIZE),
     [filtered, safePage]
   );
+
+  const handleResume = async (session: ExamSession) => {
+    const ok = await confirmResumeSession(session);
+    if (!ok) return;
+    const state: ResumeExamRouteState = {
+      showCountdown: true,
+      countdownMode: 'RESUME',
+      autoResumeAfterCountdown: true,
+    };
+    navigate(`/exam/${session.id}`, { state });
+  };
 
   const handleDelete = async (sessionId: string, title: string, startedAt: number) => {
     const ok = await confirmDialog({
@@ -122,10 +135,10 @@ export function HistoryPage() {
                 setStatusFilter(tab.id);
                 setPage(1);
               }}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 statusFilter === tab.id
-                  ? 'bg-slate-900 text-white dark:bg-obs-accent dark:text-obs-canvas dark:font-semibold'
-                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary dark:hover:bg-obs-hover dark:hover:text-obs-text'
+                  ? 'bg-brand text-white'
+                  : 'border border-slate-900/10 bg-white text-slate-600 hover:bg-light-elevated dark:border-white/10 dark:bg-obs-card dark:text-obs-text-secondary dark:hover:bg-obs-elevated dark:hover:text-obs-text'
               }`}
             >
               {tab.label}
@@ -143,7 +156,7 @@ export function HistoryPage() {
               setPage(1);
             }}
             placeholder="Cari judul atau kategori..."
-            className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text dark:placeholder:text-obs-text-muted dark:focus:border-obs-accent dark:focus:ring-0"
+            className="h-10 w-full rounded-[11px] border border-slate-900/10 bg-white pl-9 pr-3 text-sm placeholder:text-slate-400 shadow-xs focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 dark:border-white/10 dark:bg-obs-card dark:text-obs-text dark:placeholder:text-obs-text-muted dark:shadow-none dark:focus:border-brand"
           />
         </div>
       </div>
@@ -182,7 +195,7 @@ export function HistoryPage() {
                 : 0;
 
             return (
-              <Card key={session.id} className="transition-colors hover:border-slate-300 dark:hover:border-obs-hover">
+              <Card key={session.id} interactive>
                 <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -254,7 +267,7 @@ export function HistoryPage() {
                         <Button
                           size="sm"
                           icon={<ArrowRight className="h-3.5 w-3.5" />}
-                          onClick={() => navigate(`/exam/${session.id}`)}
+                          onClick={() => void handleResume(session)}
                         >
                           Lanjutkan
                         </Button>

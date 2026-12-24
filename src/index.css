@@ -13,19 +13,32 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Obsidian Slate Dark Mode Tokens */
-  --color-obs-sidebar: #111113;
-  --color-obs-canvas: #151517;
-  --color-obs-card: #212123;
-  --color-obs-elevated: #28282A;
-  --color-obs-hover: #303033;
-  --color-obs-active: #353538;
-  --color-obs-border: #343436;
-  --color-obs-border-subtle: #29292B;
-  --color-obs-text: #F5F5F5;
-  --color-obs-text-secondary: #A1A1A6;
-  --color-obs-text-muted: #74747A;
-  --color-obs-text-disabled: #55555A;
+  /* Brand / Primary Action Tokens (Identical solid indigo across Light & Dark Mode) */
+  --color-brand: #3B5BDB;
+  --color-brand-hover: #2F4BC4;
+  --color-brand-active: #263FA8;
+  --color-brand-tint: #849DFF;
+
+  /* Light Canvas */
+  --color-light-canvas: #F5F7FB;
+  --color-light-elevated: #F1F4F9;
+  --color-light-hover: #E7ECF4;
+
+  /* Obsidian Glass Dark Mode Tokens */
+  --color-obs-sidebar: #10131A;
+  --color-obs-canvas: #0B0D12;
+  --color-obs-card: #13161F;
+  --color-obs-elevated: #1A1E2B;
+  --color-obs-hover: #222738;
+  --color-obs-active: #272E42;
+  --color-obs-border: #232838;
+  --color-obs-border-subtle: #1B2030;
+  --color-obs-text: #F3F5F9;
+  --color-obs-text-secondary: #9CA3B5;
+  --color-obs-text-muted: #646B7D;
+  --color-obs-text-disabled: #4A5164;
+
+  /* Semantic Status Accents */
   --color-obs-accent: #10B981;
   --color-obs-accent-hover: #059669;
   --color-obs-accent-tint: #4EDEA3;
@@ -33,7 +46,7 @@
   --color-obs-amber: #F59E0B;
   --color-obs-purple: #8B5CF6;
   --color-obs-cyan: #06B6D4;
-  --color-obs-success: #22C55E;
+  --color-obs-success: #10B981;
   --color-obs-danger: #EF4444;
 }
 
@@ -41,6 +54,7 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    scrollbar-gutter: stable;
     color-scheme: light;
   }
 
@@ -49,7 +63,15 @@
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 dark:bg-obs-canvas dark:text-obs-text;
+    background-color: #F5F7FB;
+    background-image: radial-gradient(900px 380px at 55% -80px, rgba(59, 91, 219, 0.07), transparent 70%);
+    background-attachment: fixed;
+    @apply text-slate-900 dark:text-obs-text;
+  }
+
+  html.dark body {
+    background-color: #0B0D12;
+    background-image: radial-gradient(900px 420px at 55% -90px, rgba(59, 91, 219, 0.11), transparent 72%);
   }
 
   button:not(:disabled),
@@ -63,8 +85,33 @@
   font-variant-numeric: tabular-nums;
 }
 
+.surface-card {
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.dark .surface-card {
+  box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.surface-card-interactive {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.surface-card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.dark .surface-card-interactive:hover {
+  box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
 .dark .obs-overlay-shadow {
-  box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.55), 0 2px 6px 0 rgba(0, 0, 0, 0.4);
+  box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.60), 0 2px 6px 0 rgba(0, 0, 0, 0.40);
+}
+
+.btn-primary-shadow {
+  box-shadow: 0 4px 14px -3px rgba(59, 91, 219, 0.35);
 }
 
 @keyframes toast-enter {
@@ -89,6 +136,21 @@
   }
 }
 
+@keyframes countdown-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .animate-toast-enter {
   animation: toast-enter 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -97,9 +159,61 @@
   animation: modal-enter 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.animate-countdown-pop {
+  animation: countdown-pop 380ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Smooth two-way bottom-sheet & modal transitions (covers Tailwind v4 standalone translate/scale) */
+.sheet-backdrop-transition {
+  transition: opacity 240ms ease-out;
+}
+
+.sheet-panel-transition {
+  transition:
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    translate 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    scale 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease-out;
+  will-change: transform, translate, opacity;
+}
+
+/* Always-light scrollbar for authentic BKN CAT view even when app is in Dark Mode */
+.bkn-light-scroll {
+  color-scheme: light;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f8fafc;
+}
+
+.bkn-light-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.bkn-light-scroll::-webkit-scrollbar-track {
+  background: #f8fafc;
+  border-radius: 9999px;
+}
+
+.bkn-light-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+.bkn-light-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-toast-enter,
-  .animate-modal-enter {
+  .animate-modal-enter,
+  .animate-countdown-pop {
     animation: none;
+  }
+  .sheet-backdrop-transition,
+  .sheet-panel-transition {
+    transition: none;
+  }
+  .surface-card-interactive:hover {
+    transform: none;
   }
 }

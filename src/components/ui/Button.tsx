@@ -13,21 +13,21 @@ interface ButtonProps extends ComponentPropsWithRef<'button'> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800 shadow-xs border border-transparent dark:bg-obs-accent dark:text-obs-canvas dark:font-semibold dark:hover:bg-obs-accent-hover dark:active:bg-emerald-700 dark:shadow-none',
+    'bg-brand text-white hover:bg-brand-hover active:bg-brand-active btn-primary-shadow border border-transparent hover:-translate-y-px active:translate-y-0',
   secondary:
-    'bg-white text-slate-700 hover:bg-slate-50 active:bg-slate-100 border border-slate-200 shadow-xs dark:bg-obs-elevated dark:text-obs-text dark:border-obs-border dark:hover:bg-obs-hover dark:active:bg-obs-active dark:shadow-none',
+    'bg-white text-slate-900 hover:bg-light-elevated active:bg-light-hover border border-slate-900/10 shadow-xs dark:bg-obs-card dark:text-obs-text dark:border-white/10 dark:hover:bg-obs-elevated dark:hover:border-white/15 dark:active:bg-obs-hover dark:shadow-none',
   ghost:
-    'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-transparent dark:text-obs-text-secondary dark:hover:bg-obs-elevated dark:hover:text-obs-text',
+    'bg-transparent text-slate-600 hover:bg-light-elevated hover:text-slate-900 border border-transparent dark:text-obs-text-secondary dark:hover:bg-obs-elevated dark:hover:text-obs-text',
   danger:
     'bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-800 shadow-xs border border-transparent dark:bg-obs-danger dark:text-white dark:hover:bg-red-600 dark:shadow-none',
   warning:
-    'bg-amber-500 text-slate-950 hover:bg-amber-400 active:bg-amber-600 shadow-xs border border-transparent font-semibold dark:bg-obs-amber dark:text-obs-canvas dark:hover:bg-amber-400 dark:shadow-none',
+    'bg-amber-500 text-slate-950 hover:bg-amber-400 active:bg-amber-600 shadow-xs border border-transparent font-semibold dark:bg-obs-amber dark:text-slate-950 dark:hover:bg-amber-400 dark:shadow-none',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-xs gap-1.5 rounded-lg',
-  md: 'h-10 px-4 text-sm gap-2 rounded-lg',
-  lg: 'h-11 px-5 text-sm gap-2 rounded-xl',
+  sm: 'h-[34px] px-3 text-xs gap-1.5 rounded-[9px]',
+  md: 'h-10 px-4 text-[13.5px] gap-2 rounded-[11px]',
+  lg: 'h-[46px] px-5 text-sm gap-2 rounded-[13px]',
 };
 
 export function Button({
@@ -45,10 +45,14 @@ export function Button({
     <button
       type={type}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:focus-visible:ring-obs-accent focus-visible:ring-offset-2 dark:focus-visible:ring-offset-obs-canvas disabled:opacity-50 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex items-center justify-center font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 dark:focus-visible:ring-offset-obs-canvas disabled:pointer-events-none disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
       {...props}
     >
-      {loading ? <Loader2 className="h-4 w-4 animate-spin shrink-0" /> : icon ? <span className="shrink-0">{icon}</span> : null}
+      {loading ? (
+        <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+      ) : icon ? (
+        <span className="shrink-0">{icon}</span>
+      ) : null}
       {children}
     </button>
   );

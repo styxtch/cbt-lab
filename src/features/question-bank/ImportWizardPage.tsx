@@ -8,6 +8,7 @@ import {
   FileJson,
   FileSpreadsheet,
   FileUp,
+  FolderArchive,
   FolderOpen,
   ImageIcon,
   ImagePlus,
@@ -25,6 +26,7 @@ import {
   downloadTemplateCsv,
   downloadTemplateJson,
   downloadTemplateXlsx,
+  downloadTemplateZip,
 } from '../../services/importer/templates';
 import { confirmDialog } from '../../stores/useConfirmStore';
 import { toast } from '../../stores/useToastStore';
@@ -48,6 +50,7 @@ export function ImportWizardPage() {
   const [parsing, setParsing] = useState(false);
   const [attachingImages, setAttachingImages] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [downloadingZip, setDownloadingZip] = useState(false);
 
   const [draft, setDraft] = useState<DraftImportPackage | null>(null);
   const [packageTitle, setPackageTitle] = useState('');
@@ -181,6 +184,24 @@ export function ImportWizardPage() {
     toast.success('Template Excel (.xlsx) diunduh', 'Isi langsung di Microsoft Excel atau Google Sheets lalu unggah kembali.');
   };
 
+  const handleDownloadZip = async () => {
+    setDownloadingZip(true);
+    try {
+      await downloadTemplateZip();
+      toast.success(
+        'Template ZIP + Gambar diunduh',
+        'Berisi soal.csv, folder images/ (.png), dan README panduan format gambar.'
+      );
+    } catch (err) {
+      toast.error(
+        'Gagal membuat template ZIP',
+        err instanceof Error ? err.message : 'Terjadi kesalahan.'
+      );
+    } finally {
+      setDownloadingZip(false);
+    }
+  };
+
   const handleCommit = async () => {
     if (!draft || draft.questions.length === 0) return;
 
@@ -283,10 +304,10 @@ export function ImportWizardPage() {
               <div
                 className={`inline-flex items-center gap-2 rounded-full px-3 py-1 ${
                   active
-                    ? 'bg-blue-600 text-white dark:bg-obs-accent dark:text-obs-canvas dark:font-semibold'
+                    ? 'bg-brand font-semibold text-white'
                     : done
-                    ? 'bg-emerald-50 text-emerald-700 dark:bg-[#10B981]/12 dark:text-obs-accent-tint'
-                    : 'bg-slate-100 text-slate-500 dark:bg-obs-elevated dark:text-obs-text-muted'
+                    ? 'bg-emerald-500/11 text-emerald-700 dark:bg-[#10B981]/14 dark:text-obs-accent-tint'
+                    : 'bg-light-elevated text-slate-500 dark:bg-obs-elevated dark:text-obs-text-muted'
                 }`}
               >
                 <span className="tabular-nums-mono font-bold">{item.num}</span>
@@ -310,13 +331,13 @@ export function ImportWizardPage() {
                 onDragLeave={() => setDragging(false)}
                 onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
-                className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-14 text-center transition-colors ${
+                className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-14 text-center transition-colors ${
                   dragging
-                    ? 'border-blue-500 bg-blue-50/70 dark:border-obs-accent dark:bg-[#10B981]/10'
-                    : 'border-slate-200 bg-slate-50/60 hover:border-blue-400 hover:bg-blue-50/30 dark:border-obs-border dark:bg-obs-elevated/60 dark:hover:border-obs-accent/60 dark:hover:bg-obs-elevated'
+                    ? 'border-brand bg-[#3B5BDB]/8 dark:border-brand dark:bg-[#3B5BDB]/14'
+                    : 'border-slate-900/14 bg-light-elevated/60 hover:border-brand/60 hover:bg-[#3B5BDB]/4 dark:border-white/12 dark:bg-obs-elevated/60 dark:hover:border-brand/70 dark:hover:bg-obs-elevated'
                 }`}
               >
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-transparent bg-blue-50 text-blue-600 dark:border-obs-border dark:bg-obs-card dark:text-obs-accent-tint">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#3B5BDB]/20 bg-[#3B5BDB]/10 text-brand dark:border-[#849DFF]/25 dark:bg-[#3B5BDB]/16 dark:text-brand-tint">
                   <UploadCloud className="h-7 w-7" />
                 </div>
                 <p className="mt-4 text-base font-semibold text-slate-900 dark:text-obs-text">
@@ -352,6 +373,16 @@ export function ImportWizardPage() {
                 Gunakan file contoh di bawah agar struktur kolom kategori, bobot opsi TKP (1–5), nilai minus, dan pembahasan langsung terbaca sempurna.
               </p>
               <div className="space-y-2.5">
+                <Button
+                  variant="secondary"
+                  className="w-full justify-start"
+                  loading={downloadingZip}
+                  icon={<FolderArchive className="h-4 w-4 text-brand dark:text-brand-tint" />}
+                  onClick={() => void handleDownloadZip()}
+                >
+                  <span className="flex-1 text-left">Unduh Template ZIP + Gambar (.zip)</span>
+                  <Download className="h-3.5 w-3.5 opacity-60" />
+                </Button>
                 <Button
                   variant="secondary"
                   className="w-full justify-start"
@@ -586,7 +617,7 @@ export function ImportWizardPage() {
                       type="text"
                       value={packageTitle}
                       onChange={(e) => setPackageTitle(e.target.value)}
-                      className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text dark:focus:border-obs-accent dark:focus:ring-0"
+                      className="h-10 w-full rounded-[11px] border border-slate-900/10 bg-white px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 dark:border-white/10 dark:bg-obs-elevated dark:text-obs-text dark:focus:border-brand"
                     />
                   </div>
                   <div>
@@ -598,7 +629,7 @@ export function ImportWizardPage() {
                       value={examGroupName}
                       onChange={(e) => setExamGroupName(e.target.value)}
                       placeholder="Contoh: CPNS SKD, CPNS SKB, UTBK-SNBT, atau Tes IQ"
-                      className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text dark:placeholder:text-obs-text-muted dark:focus:border-obs-accent dark:focus:ring-0"
+                      className="h-10 w-full rounded-[11px] border border-slate-900/10 bg-white px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 dark:border-white/10 dark:bg-obs-elevated dark:text-obs-text dark:placeholder:text-obs-text-muted dark:focus:border-brand"
                     />
                   </div>
                   <div>
@@ -611,7 +642,7 @@ export function ImportWizardPage() {
                       max={600}
                       value={durationMinutes}
                       onChange={(e) => setDurationMinutes(Math.max(1, Number(e.target.value) || 1))}
-                      className="tabular-nums-mono h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text dark:focus:border-obs-accent dark:focus:ring-0"
+                      className="tabular-nums-mono h-10 w-full rounded-[11px] border border-slate-900/10 bg-white px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 dark:border-white/10 dark:bg-obs-elevated dark:text-obs-text dark:focus:border-brand"
                     />
                   </div>
                 </div>

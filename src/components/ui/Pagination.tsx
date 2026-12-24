@@ -56,7 +56,7 @@ export function Pagination({
           onClick={() => onPageChange(safePage - 1)}
           disabled={safePage <= 1}
           aria-label="Halaman sebelumnya"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary dark:hover:bg-obs-hover dark:hover:text-obs-text"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-[9px] border border-slate-900/10 bg-white text-slate-600 transition-colors hover:bg-light-elevated hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-obs-card dark:text-obs-text-secondary dark:hover:bg-obs-elevated dark:hover:text-obs-text"
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -75,10 +75,10 @@ export function Pagination({
               type="button"
               onClick={() => onPageChange(entry)}
               aria-current={entry === safePage ? 'page' : undefined}
-              className={`tabular-nums-mono inline-flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-xs font-semibold transition-colors ${
+              className={`tabular-nums-mono inline-flex h-8 min-w-8 items-center justify-center rounded-[9px] border px-2 text-xs font-semibold transition-colors ${
                 entry === safePage
-                  ? 'border-blue-600 bg-blue-600 text-white dark:border-obs-accent dark:bg-obs-accent dark:text-obs-canvas'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary dark:hover:bg-obs-hover dark:hover:text-obs-text'
+                  ? 'border-brand bg-brand text-white'
+                  : 'border-slate-900/10 bg-white text-slate-700 hover:bg-light-elevated dark:border-white/10 dark:bg-obs-card dark:text-obs-text-secondary dark:hover:bg-obs-elevated dark:hover:text-obs-text'
               }`}
             >
               {entry}
@@ -91,7 +91,7 @@ export function Pagination({
           onClick={() => onPageChange(safePage + 1)}
           disabled={safePage >= totalPages}
           aria-label="Halaman berikutnya"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary dark:hover:bg-obs-hover dark:hover:text-obs-text"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-[9px] border border-slate-900/10 bg-white text-slate-600 transition-colors hover:bg-light-elevated hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-obs-card dark:text-obs-text-secondary dark:hover:bg-obs-elevated dark:hover:text-obs-text"
         >
           <ChevronRight className="h-4 w-4" />
         </button>

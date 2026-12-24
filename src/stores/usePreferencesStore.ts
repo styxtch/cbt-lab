@@ -6,6 +6,7 @@ export type QuestionFontSize = 'normal' | 'large' | 'xlarge';
 const THEME_KEY = 'cbt_lab_theme';
 const FONT_KEY = 'cbt_lab_font_size';
 const SHOW_Q_TIMER_KEY = 'cbt_lab_show_question_timer';
+const HIDE_DEMO_KEY = 'cbt_lab_hide_demo_packages';
 
 function readStoredTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'light';
@@ -27,6 +28,11 @@ function readStoredShowQuestionTimer(): boolean {
   return true;
 }
 
+function readStoredHideDemoPackages(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.localStorage.getItem(HIDE_DEMO_KEY) === 'true';
+}
+
 export function applyThemeToDocument(theme: ThemeMode): void {
   if (typeof document === 'undefined') return;
   document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -36,11 +42,14 @@ interface PreferencesState {
   theme: ThemeMode;
   fontSize: QuestionFontSize;
   showQuestionTimer: boolean;
+  hideDemoPackages: boolean;
   setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
   setFontSize: (size: QuestionFontSize) => void;
   cycleFontSize: (direction: 'up' | 'down') => void;
   setShowQuestionTimer: (show: boolean) => void;
+  setHideDemoPackages: (hide: boolean) => void;
+  toggleHideDemoPackages: () => void;
 }
 
 const FONT_ORDER: QuestionFontSize[] = ['normal', 'large', 'xlarge'];
@@ -52,6 +61,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
   theme: initialTheme,
   fontSize: readStoredFontSize(),
   showQuestionTimer: readStoredShowQuestionTimer(),
+  hideDemoPackages: readStoredHideDemoPackages(),
   setTheme: (theme) => {
     window.localStorage.setItem(THEME_KEY, theme);
     applyThemeToDocument(theme);
@@ -76,5 +86,12 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
   setShowQuestionTimer: (showQuestionTimer) => {
     window.localStorage.setItem(SHOW_Q_TIMER_KEY, String(showQuestionTimer));
     set({ showQuestionTimer });
+  },
+  setHideDemoPackages: (hideDemoPackages) => {
+    window.localStorage.setItem(HIDE_DEMO_KEY, String(hideDemoPackages));
+    set({ hideDemoPackages });
+  },
+  toggleHideDemoPackages: () => {
+    get().setHideDemoPackages(!get().hideDemoPackages);
   },
 }));

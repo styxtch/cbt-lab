@@ -8,7 +8,7 @@ interface ProgressBarProps {
 }
 
 const TONE_FILL = {
-  primary: 'bg-blue-600 dark:bg-obs-accent',
+  primary: 'bg-brand',
   success: 'bg-emerald-500 dark:bg-obs-accent',
   warning: 'bg-amber-500 dark:bg-obs-amber',
   danger: 'bg-rose-500 dark:bg-obs-danger',
@@ -31,7 +31,9 @@ export function ProgressBar({
 
   return (
     <div
-      className={`relative h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-obs-active ${className}`}
+      className={`relative h-2.5 w-full rounded-full bg-light-elevated dark:bg-obs-elevated ${
+        markerPct !== null ? 'overflow-visible' : 'overflow-hidden'
+      } ${className}`}
     >
       <div
         className={`h-full rounded-full transition-all duration-300 ${TONE_FILL[tone]}`}
@@ -40,7 +42,7 @@ export function ProgressBar({
       {markerPct !== null && (
         <div
           title={markerLabel ?? `Passing Grade: ${markerValue}`}
-          className="absolute inset-y-0 w-0.5 bg-slate-900 dark:bg-obs-text"
+          className="absolute -inset-y-1 w-[2.5px] rounded-full bg-slate-900 dark:bg-obs-text"
           style={{ left: `${markerPct}%` }}
         />
       )}

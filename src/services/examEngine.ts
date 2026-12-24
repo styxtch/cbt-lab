@@ -3,6 +3,7 @@ import { db, requestPersistentStorage } from '../db/database';
 import type {
   ActiveRunnerQuestion,
   Category,
+  ExamRunnerUiMode,
   ExamSession,
   Question,
   SessionAnswer,
@@ -18,6 +19,8 @@ export interface CreatePackageSessionInput {
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
   allowPause?: boolean;
+  runnerUiMode?: ExamRunnerUiMode;
+  participantName?: string;
   formationPresetId?: CpnsFormationPresetId;
   skbBonusPercent?: number;
 }
@@ -34,6 +37,8 @@ export interface CreateCustomSessionInput {
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
   allowPause?: boolean;
+  runnerUiMode?: ExamRunnerUiMode;
+  participantName?: string;
   formationPresetId?: CpnsFormationPresetId;
   skbBonusPercent?: number;
 }
@@ -245,6 +250,8 @@ export async function createExamSession(input: CreateExamSessionInput): Promise<
     shuffleOptions: input.shuffleOptions,
     allowPause: Boolean(input.allowPause),
     isPaused: false,
+    runnerUiMode: input.runnerUiMode ?? 'MODERN',
+    participantName: input.participantName?.trim() || undefined,
     formationPresetId: presetId,
     formationPresetLabel,
     cumulativePassingGrade,

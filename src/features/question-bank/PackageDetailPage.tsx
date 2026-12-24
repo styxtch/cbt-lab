@@ -338,10 +338,10 @@ export function PackageDetailPage() {
           <button
             type="button"
             onClick={() => setCategoryFilter('ALL')}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
               categoryFilter === 'ALL'
-                ? 'bg-slate-900 text-white dark:bg-obs-accent dark:text-obs-canvas dark:font-semibold'
-                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary dark:hover:bg-obs-hover'
+                ? 'bg-brand text-white'
+                : 'border border-slate-900/10 bg-white text-slate-600 hover:bg-light-elevated dark:border-white/10 dark:bg-obs-card dark:text-obs-text-secondary dark:hover:bg-obs-elevated'
             }`}
           >
             Semua ({questions.length})
@@ -351,10 +351,10 @@ export function PackageDetailPage() {
               key={rule.categoryId}
               type="button"
               onClick={() => setCategoryFilter(rule.categoryId)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 categoryFilter === rule.categoryId
-                  ? 'bg-blue-600 text-white dark:bg-obs-accent dark:text-obs-canvas dark:font-semibold'
-                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary dark:hover:bg-obs-hover'
+                  ? 'bg-brand text-white'
+                  : 'border border-slate-900/10 bg-white text-slate-600 hover:bg-light-elevated dark:border-white/10 dark:bg-obs-card dark:text-obs-text-secondary dark:hover:bg-obs-elevated'
               }`}
             >
               {rule.categoryName} ({rule.questionCount})
@@ -369,7 +369,7 @@ export function PackageDetailPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari teks soal..."
-            className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text dark:placeholder:text-obs-text-muted dark:focus:border-obs-accent"
+            className="h-10 w-full rounded-[11px] border border-slate-900/10 bg-white pl-9 pr-3 text-sm placeholder:text-slate-400 shadow-xs focus:border-brand focus:outline-none dark:border-white/10 dark:bg-obs-card dark:text-obs-text dark:placeholder:text-obs-text-muted dark:shadow-none dark:focus:border-brand"
           />
         </div>
       </div>

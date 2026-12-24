@@ -87,12 +87,27 @@ export function ScorecardPage() {
   const totalEmpty = session.categoryResults.reduce((s, c) => s + c.emptyCount, 0);
   const pct =
     session.maxPossibleScore > 0
-      ? Math.round((Math.max(0, session.totalScore ?? 0) / session.maxPossibleScore) * 100)
+      ? Math.max(0, Math.min(100, Math.round((Math.max(0, session.totalScore ?? 0) / session.maxPossibleScore) * 100)))
       : 0;
   const domain = detectExamDomain(examGroup?.name, session.title);
   const iqEstimate = domain === 'TES_IQ' ? computeIqEstimate(totalCorrect, session.totalQuestions) : null;
   const utbkEstimate =
     domain === 'UTBK' ? computeUtbkScaledScore(session.totalScore ?? 0, session.maxPossibleScore) : null;
+
+  const ringRadius = 56;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringPct = iqEstimate
+    ? Math.max(0, Math.min(100, Math.round(((iqEstimate.estimatedIq - 70) / 70) * 100)))
+    : utbkEstimate
+    ? Math.max(0, Math.min(100, Math.round((utbkEstimate.scaledScore / 1000) * 100)))
+    : pct;
+  const ringOffset = ringCircumference * (1 - ringPct / 100);
+  const ringStrokeClass =
+    session.isPassed === true
+      ? 'stroke-emerald-500 dark:stroke-obs-accent'
+      : session.isPassed === false
+      ? 'stroke-rose-500 dark:stroke-obs-danger'
+      : 'stroke-brand';
 
   return (
     <div className="space-y-6">
@@ -100,35 +115,72 @@ export function ScorecardPage() {
         <button
           type="button"
           onClick={() => navigate('/history')}
-          className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-obs-text-secondary dark:hover:text-obs-text"
+          className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-obs-text-secondary dark:hover:text-obs-text"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Kembali ke Riwayat
         </button>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-obs-text">
-          Hasil Ujian
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-obs-text">
+          Hasil &amp; Analisis Ujian
         </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-obs-text-secondary">
+        <p className="mt-1 text-[13.5px] text-slate-600 dark:text-obs-text-secondary">
           {session.title} · {formatDateTimeId(session.submittedAt ?? session.startedAt)}
         </p>
       </div>
 
-      {/* Hero Scorecard */}
-      <Card className="overflow-hidden">
-        <CardContent className="p-6 sm:p-8">
-          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
+      {/* Hero Scorecard with Score Ring */}
+      <Card className="overflow-hidden rounded-[22px]">
+        <CardContent className="p-6 sm:p-7">
+          <div className="grid items-center gap-6 md:grid-cols-[auto_1fr_auto]">
+            {/* Score Ring */}
+            <div className="relative mx-auto flex h-[132px] w-[132px] shrink-0 items-center justify-center md:mx-0">
+              <svg width="132" height="132" viewBox="0 0 132 132" className="-rotate-90">
+                <circle
+                  cx="66"
+                  cy="66"
+                  r={ringRadius}
+                  fill="none"
+                  strokeWidth="11"
+                  className="stroke-light-elevated dark:stroke-obs-elevated"
+                />
+                <circle
+                  cx="66"
+                  cy="66"
+                  r={ringRadius}
+                  fill="none"
+                  strokeWidth="11"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringOffset}
+                  className={`${ringStrokeClass} transition-all duration-500`}
+                />
+              </svg>
+              <div className="absolute text-center">
+                <div className="tabular-nums-mono text-[26px] font-extrabold leading-none text-slate-900 dark:text-obs-text">
+                  {iqEstimate
+                    ? iqEstimate.estimatedIq
+                    : utbkEstimate
+                    ? utbkEstimate.scaledScore
+                    : session.totalScore}
+                </div>
+                <div className="tabular-nums-mono mt-1 text-[11px] font-medium text-slate-400 dark:text-obs-text-muted">
+                  {iqEstimate ? 'Est. IQ' : utbkEstimate ? '/ 1000' : `/ ${session.maxPossibleScore}`}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-3 text-center md:text-left">
+              <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
                 {session.isPassed === true ? (
-                  <Badge variant="success" className="px-3 py-1 text-xs font-semibold">
+                  <Badge variant="success" className="px-3 py-1 text-xs font-bold">
                     <CheckCircle2 className="h-3.5 w-3.5" /> LULUS PASSING GRADE
                   </Badge>
                 ) : session.isPassed === false ? (
-                  <Badge variant="danger" className="px-3 py-1 text-xs font-semibold">
+                  <Badge variant="danger" className="px-3 py-1 text-xs font-bold">
                     <XCircle className="h-3.5 w-3.5" /> BELUM MEMENUHI PASSING GRADE
                   </Badge>
                 ) : (
-                  <Badge variant="primary" className="px-3 py-1 text-xs font-semibold">
+                  <Badge variant="primary" className="px-3 py-1 text-xs font-bold">
                     <Award className="h-3.5 w-3.5" /> UJIAN SELESAI
                   </Badge>
                 )}
@@ -150,21 +202,19 @@ export function ScorecardPage() {
               </div>
 
               {iqEstimate ? (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-baseline gap-2.5">
-                    <span className="tabular-nums-mono text-4xl font-extrabold tracking-tight text-slate-900 dark:text-obs-text sm:text-5xl">
-                      IQ {iqEstimate.estimatedIq}
-                    </span>
+                <div className="space-y-2.5">
+                  <div className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-obs-text">
+                    Estimasi Skor IQ {iqEstimate.estimatedIq}{' '}
                     <span className="tabular-nums-mono text-sm font-medium text-slate-500 dark:text-obs-text-secondary">
                       ({totalCorrect}/{session.totalQuestions} benar · {iqEstimate.accuracyPercent}%)
                     </span>
                   </div>
-                  <div className="max-w-md space-y-1.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-obs-border dark:bg-obs-elevated">
+                  <div className="max-w-md space-y-1.5 rounded-xl border border-slate-900/8 bg-light-elevated p-3 text-left dark:border-white/8 dark:bg-obs-elevated">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-medium text-slate-700 dark:text-obs-text-secondary">
                         Estimasi Skor IQ (Simulasi)
                       </span>
-                      <span className="font-semibold text-slate-900 dark:text-obs-text">
+                      <span className="font-bold text-slate-900 dark:text-obs-text">
                         {iqEstimate.classification}
                       </span>
                     </div>
@@ -186,59 +236,59 @@ export function ScorecardPage() {
                   </div>
                 </div>
               ) : utbkEstimate ? (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-baseline gap-2.5">
-                    <span className="tabular-nums-mono text-4xl font-extrabold tracking-tight text-slate-900 dark:text-obs-text sm:text-5xl">
-                      {utbkEstimate.scaledScore}
-                    </span>
-                    <span className="tabular-nums-mono text-lg font-medium text-slate-400 dark:text-obs-text-muted">
-                      / 1000 (estimasi UTBK)
-                    </span>
+                <div className="space-y-2.5">
+                  <div className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-obs-text">
+                    Skor Estimasi UTBK {utbkEstimate.scaledScore} / 1000
                   </div>
-                  <div className="max-w-md space-y-1.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-obs-border dark:bg-obs-elevated">
+                  <div className="max-w-md space-y-1.5 rounded-xl border border-slate-900/8 bg-light-elevated p-3 text-left dark:border-white/8 dark:bg-obs-elevated">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-medium text-slate-700 dark:text-obs-text-secondary">
                         Skor Mentah: {session.totalScore} / {session.maxPossibleScore} ({pct}%)
                       </span>
-                      <span className="font-semibold text-slate-900 dark:text-obs-text">
+                      <span className="font-bold text-slate-900 dark:text-obs-text">
                         {utbkEstimate.bandLabel}
                       </span>
                     </div>
-                    <ProgressBar
-                      value={utbkEstimate.scaledScore}
-                      max={1000}
-                      tone={utbkEstimate.tone}
-                    />
+                    <ProgressBar value={utbkEstimate.scaledScore} max={1000} tone={utbkEstimate.tone} />
                     <p className="pt-0.5 text-[11px] leading-relaxed text-slate-500 dark:text-obs-text-muted">
                       Estimasi skala 200–1000 berbasis akurasi latihan; UTBK resmi menggunakan pembobotan IRT nasional.
                     </p>
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-wrap items-baseline gap-2.5">
-                  <span className="tabular-nums-mono text-4xl font-extrabold tracking-tight text-slate-900 dark:text-obs-text sm:text-5xl">
-                    {session.totalScore}
-                  </span>
-                  <span className="tabular-nums-mono text-lg font-medium text-slate-400 dark:text-obs-text-muted">
-                    / {session.maxPossibleScore} poin ({pct}%)
-                  </span>
+                <div>
+                  <h2 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-obs-text">
+                    {session.isPassed === true
+                      ? 'Performa Sangat Baik!'
+                      : session.isPassed === false
+                      ? 'Terus Tingkatkan Latihanmu!'
+                      : `Capaian ${pct}% (${session.totalScore} / ${session.maxPossibleScore} poin)`}
+                  </h2>
+                  <p className="mt-1 text-[13.5px] text-slate-600 dark:text-obs-text-secondary">
+                    Skor total{' '}
+                    <strong className="tabular-nums-mono font-bold text-slate-900 dark:text-obs-text">
+                      {session.totalScore} / {session.maxPossibleScore}
+                    </strong>{' '}
+                    ({pct}%) selesai dalam {formatDurationReadable(elapsed)}.
+                  </p>
                 </div>
               )}
 
               {(session.bonusScore ?? 0) > 0 && (
-                <div className="text-xs font-medium text-emerald-700 dark:text-obs-accent-tint">
-                  Skor murni <span className="tabular-nums-mono font-semibold">{session.rawScore}</span> + Afirmasi SKB{' '}
-                  <span className="tabular-nums-mono font-semibold">+{session.bonusScore}</span> (batas atas nilai maks {session.maxPossibleScore})
+                <div className="text-xs font-semibold text-emerald-700 dark:text-obs-accent-tint">
+                  Skor murni <span className="tabular-nums-mono font-bold">{session.rawScore}</span> + Afirmasi SKB{' '}
+                  <span className="tabular-nums-mono font-bold">+{session.bonusScore}</span> (batas atas nilai maks{' '}
+                  {session.maxPossibleScore})
                 </div>
               )}
 
               {session.cumulativePassingGrade !== undefined && session.cumulativePassingGrade !== null && (
-                <div className="max-w-md space-y-1.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-obs-border dark:bg-obs-elevated">
+                <div className="mx-auto max-w-md space-y-1.5 rounded-xl border border-slate-900/8 bg-light-elevated p-3 text-left dark:border-white/8 dark:bg-obs-elevated md:mx-0">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-medium text-slate-700 dark:text-obs-text-secondary">
                       Ambang Batas Kumulatif
                     </span>
-                    <span className="tabular-nums-mono font-semibold text-slate-900 dark:text-obs-text">
+                    <span className="tabular-nums-mono font-bold text-slate-900 dark:text-obs-text">
                       {session.totalScore} / Target {session.cumulativePassingGrade}{' '}
                       {session.cumulativePassed ? '✓' : '✗'}
                     </span>
@@ -252,28 +302,25 @@ export function ScorecardPage() {
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600 dark:text-obs-text-secondary">
-                <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-obs-accent-tint">
-                  <CheckCircle2 className="h-4 w-4" /> {totalCorrect} Benar / Maks
+              <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-semibold text-slate-600 dark:text-obs-text-secondary md:justify-start">
+                <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-obs-accent-tint">
+                  <CheckCircle2 className="h-4 w-4" /> <span className="tabular-nums-mono">{totalCorrect}</span> Benar / Maks
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-rose-600 dark:text-[#FCA5A5]">
-                  <XCircle className="h-4 w-4" /> {totalWrong} Salah / Parsial
+                <span className="inline-flex items-center gap-1.5 text-rose-700 dark:text-[#FCA5A5]">
+                  <XCircle className="h-4 w-4" /> <span className="tabular-nums-mono">{totalWrong}</span> Salah / Parsial
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-obs-text-muted">
-                  <MinusCircle className="h-4 w-4" /> {totalEmpty} Kosong
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock className="h-4 w-4" /> {formatDurationReadable(elapsed)}
+                  <MinusCircle className="h-4 w-4" /> <span className="tabular-nums-mono">{totalEmpty}</span> Kosong
                 </span>
                 {timing.avgAnsweredSeconds !== null && (
-                  <span className="inline-flex items-center gap-1.5 text-blue-600 dark:text-[#60A5FA]">
-                    <Timer className="h-4 w-4" /> Rata-rata {formatDurationReadable(timing.avgAnsweredSeconds)}/soal
+                  <span className="inline-flex items-center gap-1.5 text-brand dark:text-brand-tint">
+                    <Timer className="h-4 w-4" /> {formatDurationReadable(timing.avgAnsweredSeconds)}/soal
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-col gap-2 sm:flex-row md:flex-col">
               <Button
                 size="lg"
                 icon={<BookOpenCheck className="h-4 w-4" />}
@@ -300,18 +347,133 @@ export function ScorecardPage() {
         </CardContent>
       </Card>
 
+      {/* Passing Grade Threshold Cards per Kategori */}
+      <div>
+        <h2 className="mb-3 text-sm font-bold tracking-tight text-slate-900 dark:text-obs-text">
+          Rincian Skor per Kategori
+        </h2>
+        <div
+          className={`grid gap-4 ${
+            session.categoryResults.length === 1
+              ? 'grid-cols-1'
+              : session.categoryResults.length === 2
+              ? 'md:grid-cols-2'
+              : 'md:grid-cols-2 lg:grid-cols-3'
+          }`}
+        >
+          {session.categoryResults.map((cat) => {
+            const tone =
+              cat.isPassed === true
+                ? 'success'
+                : cat.isPassed === false
+                ? 'danger'
+                : 'primary';
+            const catAvgSec = timing.avgSecondsByCategory[cat.categoryId];
+            const pgDelta =
+              cat.passingGrade !== null ? cat.scoreEarned - cat.passingGrade : null;
+
+            return (
+              <Card key={cat.categoryId} interactive>
+                <CardContent className="flex h-full flex-col justify-between space-y-3.5 p-5">
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="truncate text-[13.5px] font-bold text-slate-900 dark:text-obs-text">
+                          {cat.categoryName}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-slate-400 dark:text-obs-text-muted">
+                          {cat.totalQuestions} soal ·{' '}
+                          {cat.scoringType === 'WEIGHTED_OPTION' ? 'Bobot 1–5' : 'Standard'}
+                        </div>
+                      </div>
+                      {cat.isPassed === true ? (
+                        <Badge variant="success">Lulus</Badge>
+                      ) : cat.isPassed === false ? (
+                        <Badge variant="danger">Di Bawah PG</Badge>
+                      ) : (
+                        <Badge variant="neutral">{cat.categoryCode}</Badge>
+                      )}
+                    </div>
+
+                    <div className="mt-3 flex items-baseline gap-1.5">
+                      <span className="tabular-nums-mono text-3xl font-extrabold tracking-tight text-slate-900 dark:text-obs-text">
+                        {cat.scoreEarned}
+                      </span>
+                      <span className="tabular-nums-mono text-xs font-medium text-slate-400 dark:text-obs-text-muted">
+                        / {cat.maxPossibleScore}
+                        {cat.passingGrade !== null ? ` (PG: ${cat.passingGrade})` : ''}
+                      </span>
+                    </div>
+
+                    <div className="mt-3">
+                      <ProgressBar
+                        value={cat.scoreEarned}
+                        max={cat.maxPossibleScore}
+                        markerValue={cat.passingGrade}
+                        tone={tone}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5 border-t border-slate-900/6 pt-3 text-[11.5px] dark:border-white/6">
+                    {pgDelta !== null && (
+                      <div
+                        className={`font-semibold ${
+                          pgDelta >= 0
+                            ? 'text-emerald-700 dark:text-obs-accent-tint'
+                            : 'text-rose-700 dark:text-[#FCA5A5]'
+                        }`}
+                      >
+                        {pgDelta >= 0
+                          ? `+${pgDelta} poin di atas ambang batas`
+                          : `${pgDelta} poin dari ambang batas`}
+                      </div>
+                    )}
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-slate-500 dark:text-obs-text-secondary">
+                      <span>
+                        {cat.scoringType === 'WEIGHTED_OPTION' ? 'Maks' : 'Benar'}:{' '}
+                        <strong className="tabular-nums-mono text-slate-700 dark:text-obs-text">
+                          {cat.correctCount}
+                        </strong>
+                      </span>
+                      <span>
+                        {cat.scoringType === 'WEIGHTED_OPTION' ? 'Parsial' : 'Salah'}:{' '}
+                        <strong className="tabular-nums-mono text-slate-700 dark:text-obs-text">
+                          {cat.wrongCount}
+                        </strong>
+                      </span>
+                      <span>
+                        Kosong:{' '}
+                        <strong className="tabular-nums-mono text-slate-700 dark:text-obs-text">
+                          {cat.emptyCount}
+                        </strong>
+                      </span>
+                      {catAvgSec !== null && catAvgSec !== undefined && (
+                        <span className="tabular-nums-mono ml-auto text-slate-600 dark:text-obs-text-secondary">
+                          {formatDurationReadable(catAvgSec)}/soal
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Analisis Waktu Pengerjaan */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
+      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <Card interactive>
           <CardContent className="flex items-center gap-3.5 p-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-transparent bg-blue-50 text-blue-600 dark:border-obs-border dark:bg-obs-elevated dark:text-[#60A5FA]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3B5BDB]/10 text-brand dark:bg-[#3B5BDB]/16 dark:text-brand-tint">
               <Timer className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <div className="text-[11px] font-medium text-slate-500 dark:text-obs-text-secondary">
                 Rata-rata Menjawab
               </div>
-              <div className="tabular-nums-mono mt-0.5 text-base font-bold text-slate-900 dark:text-obs-text">
+              <div className="tabular-nums-mono mt-0.5 text-base font-extrabold text-slate-900 dark:text-obs-text">
                 {timing.avgAnsweredSeconds !== null
                   ? `${formatDurationReadable(timing.avgAnsweredSeconds)} / soal`
                   : '—'}
@@ -323,16 +485,16 @@ export function ScorecardPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card interactive>
           <CardContent className="flex items-center gap-3.5 p-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-transparent bg-slate-100 text-slate-600 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-light-elevated text-slate-600 dark:bg-obs-elevated dark:text-obs-text-secondary">
               <Clock className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <div className="text-[11px] font-medium text-slate-500 dark:text-obs-text-secondary">
                 Total Durasi Ujian
               </div>
-              <div className="tabular-nums-mono mt-0.5 text-base font-bold text-slate-900 dark:text-obs-text">
+              <div className="tabular-nums-mono mt-0.5 text-base font-extrabold text-slate-900 dark:text-obs-text">
                 {formatDurationReadable(elapsed)}
               </div>
               <div className="text-[11px] text-slate-400 dark:text-obs-text-muted">
@@ -342,16 +504,16 @@ export function ScorecardPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card interactive>
           <CardContent className="flex items-center gap-3.5 p-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-transparent bg-emerald-50 text-emerald-600 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-accent-tint">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/11 text-emerald-600 dark:bg-[#10B981]/14 dark:text-obs-accent-tint">
               <Zap className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <div className="text-[11px] font-medium text-slate-500 dark:text-obs-text-secondary">
                 Soal Tercepat
               </div>
-              <div className="tabular-nums-mono mt-0.5 text-base font-bold text-slate-900 dark:text-obs-text">
+              <div className="tabular-nums-mono mt-0.5 text-base font-extrabold text-slate-900 dark:text-obs-text">
                 {timing.fastestAnswered
                   ? formatDurationReadable(timing.fastestAnswered.seconds)
                   : '—'}
@@ -363,16 +525,16 @@ export function ScorecardPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card interactive>
           <CardContent className="flex items-center gap-3.5 p-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-transparent bg-amber-50 text-amber-600 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-amber">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:bg-[#F59E0B]/14 dark:text-[#FBBF24]">
               <Gauge className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <div className="text-[11px] font-medium text-slate-500 dark:text-obs-text-secondary">
                 Soal Terlama
               </div>
-              <div className="tabular-nums-mono mt-0.5 text-base font-bold text-slate-900 dark:text-obs-text">
+              <div className="tabular-nums-mono mt-0.5 text-base font-extrabold text-slate-900 dark:text-obs-text">
                 {timing.slowestAnswered
                   ? formatDurationReadable(timing.slowestAnswered.seconds)
                   : '—'}
@@ -385,90 +547,13 @@ export function ScorecardPage() {
         </Card>
       </div>
 
-      {/* Breakdown Per Kategori */}
-      <Card>
-        <CardHeader>
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-obs-text">
-            Rincian Skor per Kategori
-          </h2>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {session.categoryResults.map((cat) => {
-            const tone =
-              cat.isPassed === true
-                ? 'success'
-                : cat.isPassed === false
-                ? 'danger'
-                : 'primary';
-            const catAvgSec = timing.avgSecondsByCategory[cat.categoryId];
-
-            return (
-              <div
-                key={cat.categoryId}
-                className="space-y-2.5 rounded-xl border border-slate-100 bg-slate-50/70 p-4 dark:border-obs-border dark:bg-obs-elevated"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-slate-900 dark:text-obs-text">
-                      {cat.categoryName}
-                    </span>
-                    <Badge variant="neutral">
-                      {cat.scoringType === 'WEIGHTED_OPTION' ? 'Bobot 1–5' : 'Standard'}
-                    </Badge>
-                    {cat.isPassed === true && <Badge variant="success">Lulus PG</Badge>}
-                    {cat.isPassed === false && <Badge variant="danger">Di Bawah PG</Badge>}
-                  </div>
-                  <div className="tabular-nums-mono text-sm font-bold text-slate-900 dark:text-obs-text">
-                    {cat.scoreEarned}{' '}
-                    <span className="font-normal text-slate-400 dark:text-obs-text-muted">
-                      / {cat.maxPossibleScore}
-                    </span>
-                  </div>
-                </div>
-
-                <ProgressBar
-                  value={cat.scoreEarned}
-                  max={cat.maxPossibleScore}
-                  markerValue={cat.passingGrade}
-                  tone={tone}
-                />
-
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-obs-text-secondary">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span>Total: {cat.totalQuestions} soal</span>
-                    <span>
-                      {cat.scoringType === 'WEIGHTED_OPTION' ? 'Poin Maks' : 'Benar'}: {cat.correctCount}
-                    </span>
-                    <span>
-                      {cat.scoringType === 'WEIGHTED_OPTION' ? 'Parsial' : 'Salah'}: {cat.wrongCount}
-                    </span>
-                    <span>Kosong: {cat.emptyCount}</span>
-                    {catAvgSec !== null && catAvgSec !== undefined && (
-                      <span className="inline-flex items-center gap-1 font-medium text-slate-700 dark:text-obs-text">
-                        <Timer className="h-3.5 w-3.5 text-slate-400 dark:text-obs-accent-tint" />
-                        Rata-rata {formatDurationReadable(catAvgSec)}/soal
-                      </span>
-                    )}
-                  </div>
-                  {cat.passingGrade !== null && (
-                    <span className="tabular-nums-mono font-medium text-slate-700 dark:text-obs-text">
-                      Target Passing Grade: {cat.passingGrade}
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </CardContent>
-      </Card>
-
       {/* Analitik Sub-Materi / Kisi-Kisi */}
       {topicAnalytics.length > 0 && (
         <Card>
           <CardHeader className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Target className="h-4 w-4 text-blue-600 dark:text-obs-accent-tint" />
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-obs-text">
+              <Target className="h-4 w-4 text-brand dark:text-brand-tint" />
+              <h2 className="text-sm font-bold text-slate-900 dark:text-obs-text">
                 Analitik per Sub-Materi / Kisi-Kisi
               </h2>
             </div>
@@ -488,18 +573,18 @@ export function ScorecardPage() {
                 return (
                   <div
                     key={`${item.categoryCode}-${item.topic}`}
-                    className="space-y-2 rounded-lg border border-slate-100 bg-slate-50/70 p-3 dark:border-obs-border dark:bg-obs-elevated"
+                    className="space-y-2 rounded-xl border border-slate-900/6 bg-light-elevated p-3.5 dark:border-white/6 dark:bg-obs-elevated"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-semibold text-slate-900 dark:text-obs-text">
+                        <div className="truncate text-xs font-bold text-slate-900 dark:text-obs-text">
                           {item.topic}
                         </div>
                         <div className="text-[11px] text-slate-500 dark:text-obs-text-muted">
                           {item.categoryCode} · {item.totalQuestions} soal ({item.correctCount} benar/maks)
                         </div>
                       </div>
-                      <span className="tabular-nums-mono shrink-0 text-xs font-bold text-slate-800 dark:text-obs-text">
+                      <span className="tabular-nums-mono shrink-0 text-xs font-extrabold text-slate-800 dark:text-obs-text">
                         {item.accuracyPercent}%
                       </span>
                     </div>

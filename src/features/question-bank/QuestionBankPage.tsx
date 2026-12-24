@@ -6,6 +6,8 @@ import {
   BookOpen,
   Clock,
   Download,
+  Eye,
+  EyeOff,
   FileUp,
   Pencil,
   Play,
@@ -18,6 +20,7 @@ import { seedDemoPackages } from '../../db/demoSeed';
 import { packageRepo } from '../../repositories/packageRepo';
 import { exportPackageAsJson } from '../../services/importer/templates';
 import { confirmDialog } from '../../stores/useConfirmStore';
+import { usePreferencesStore } from '../../stores/usePreferencesStore';
 import { toast } from '../../stores/useToastStore';
 import { formatDateTimeId } from '../../utils/formatTime';
 import {
@@ -31,6 +34,7 @@ import { Button } from '../../components/ui/Button';
 import { Card, CardContent } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Pagination } from '../../components/ui/Pagination';
+import { Select } from '../../components/ui/Select';
 
 const BANK_PAGE_SIZE = 6;
 
@@ -41,6 +45,8 @@ export function QuestionBankPage() {
   const [sortBy, setSortBy] = useState<PackageSortOption>('newest');
   const [page, setPage] = useState<number>(1);
   const [seeding, setSeeding] = useState(false);
+  const hideDemoPackages = usePreferencesStore((s) => s.hideDemoPackages);
+  const setHideDemoPackages = usePreferencesStore((s) => s.setHideDemoPackages);
 
   const data = useLiveQuery(async () => {
     const [groups, packages] = await Promise.all([
@@ -58,10 +64,19 @@ export function QuestionBankPage() {
     return map;
   }, [data?.groups]);
 
-  const filteredPackages = useMemo(() => {
+  const demoPackageCount = useMemo(
+    () => (data?.packages ?? []).filter((p) => isDemoPackage(p)).length,
+    [data?.packages]
+  );
+
+  const visibleBasePackages = useMemo(() => {
     const list = data?.packages ?? [];
+    return hideDemoPackages ? list.filter((p) => !isDemoPackage(p)) : list;
+  }, [data?.packages, hideDemoPackages]);
+
+  const filteredPackages = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const matched = list.filter((pkg) => {
+    const matched = visibleBasePackages.filter((pkg) => {
       if (selectedGroupId !== 'ALL' && pkg.examGroupId !== selectedGroupId) {
         return false;
       }
@@ -75,7 +90,7 @@ export function QuestionBankPage() {
       return inTitle || inDemo || inCats;
     });
     return sortPackages(matched, sortBy);
-  }, [data?.packages, selectedGroupId, search, sortBy]);
+  }, [visibleBasePackages, selectedGroupId, search, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filteredPackages.length / BANK_PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -134,9 +149,9 @@ export function QuestionBankPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-obs-text">Bank Soal</h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-obs-text-secondary">
-            Kelola paket soal berdasarkan jenis ujian & kategori, atau unggah file CSV/JSON baru.
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-obs-text">Bank Soal</h1>
+          <p className="mt-1 text-[13.5px] text-slate-600 dark:text-obs-text-secondary">
+            Kelola paket soal lokal berdasarkan jenis ujian &amp; kategori, atau unggah file Excel/CSV/JSON baru.
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
@@ -146,7 +161,7 @@ export function QuestionBankPage() {
             icon={<Sparkles className="h-4 w-4" />}
             onClick={handleLoadDemo}
           >
-            Muat Demo
+            Muat Paket Demo
           </Button>
           <Button icon={<FileUp className="h-4 w-4" />} onClick={() => navigate('/bank-soal/import')}>
             Import Soal
@@ -163,16 +178,16 @@ export function QuestionBankPage() {
               setSelectedGroupId('ALL');
               setPage(1);
             }}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
               selectedGroupId === 'ALL'
-                ? 'bg-slate-900 text-white dark:bg-obs-accent dark:text-obs-canvas dark:font-semibold'
-                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary dark:hover:bg-obs-hover dark:hover:text-obs-text'
+                ? 'bg-brand text-white'
+                : 'border border-slate-900/10 bg-white text-slate-600 hover:bg-light-elevated dark:border-white/10 dark:bg-obs-card dark:text-obs-text-secondary dark:hover:bg-obs-elevated dark:hover:text-obs-text'
             }`}
           >
-            Semua ({data?.packages.length ?? 0})
+            Semua ({visibleBasePackages.length})
           </button>
           {(data?.groups ?? []).map((group) => {
-            const count = (data?.packages ?? []).filter((p) => p.examGroupId === group.id).length;
+            const count = visibleBasePackages.filter((p) => p.examGroupId === group.id).length;
             return (
               <button
                 key={group.id}
@@ -181,10 +196,10 @@ export function QuestionBankPage() {
                   setSelectedGroupId(group.id);
                   setPage(1);
                 }}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   selectedGroupId === group.id
-                    ? 'bg-blue-600 text-white dark:bg-obs-accent dark:text-obs-canvas dark:font-semibold'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary dark:hover:bg-obs-hover dark:hover:text-obs-text'
+                    ? 'bg-brand text-white'
+                    : 'border border-slate-900/10 bg-white text-slate-600 hover:bg-light-elevated dark:border-white/10 dark:bg-obs-card dark:text-obs-text-secondary dark:hover:bg-obs-elevated dark:hover:text-obs-text'
                 }`}
               >
                 {group.name} ({count})
@@ -193,7 +208,37 @@ export function QuestionBankPage() {
           })}
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          {demoPackageCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setHideDemoPackages(!hideDemoPackages);
+                setPage(1);
+              }}
+              aria-pressed={hideDemoPackages}
+              title={
+                hideDemoPackages
+                  ? 'Tampilkan kembali paket demo bawaan'
+                  : 'Sembunyikan paket demo bawaan'
+              }
+              className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-[11px] border px-3 text-xs font-semibold transition-colors ${
+                hideDemoPackages
+                  ? 'border-brand/40 bg-[#3B5BDB]/10 text-brand dark:border-brand/50 dark:bg-[#3B5BDB]/18 dark:text-brand-tint'
+                  : 'border-slate-900/10 bg-white text-slate-600 shadow-xs hover:bg-light-elevated hover:text-slate-900 dark:border-white/10 dark:bg-obs-card dark:text-obs-text-secondary dark:shadow-none dark:hover:bg-obs-elevated dark:hover:text-obs-text'
+              }`}
+            >
+              {hideDemoPackages ? (
+                <Eye className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <EyeOff className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span>
+                {hideDemoPackages ? `Demo Disembunyikan (${demoPackageCount})` : 'Sembunyikan Demo'}
+              </span>
+            </button>
+          )}
+
           <div className="relative w-full sm:w-56">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-obs-text-muted" />
             <input
@@ -204,49 +249,70 @@ export function QuestionBankPage() {
                 setPage(1);
               }}
               placeholder="Cari paket atau kategori..."
-              className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text dark:placeholder:text-obs-text-muted dark:focus:border-obs-accent dark:focus:ring-0"
+              className="h-10 w-full rounded-[11px] border border-slate-900/10 bg-white pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 shadow-xs focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 dark:border-white/10 dark:bg-obs-card dark:text-obs-text dark:placeholder:text-obs-text-muted dark:shadow-none dark:focus:border-brand"
             />
           </div>
 
-          <div className="relative flex items-center">
-            <ArrowUpDown className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400 dark:text-obs-text-muted" />
-            <select
+          <div className="w-full sm:w-44">
+            <Select
               value={sortBy}
-              onChange={(e) => {
-                setSortBy(e.target.value as PackageSortOption);
+              onChange={(val) => {
+                setSortBy(val as PackageSortOption);
                 setPage(1);
               }}
-              aria-label="Urutkan paket"
-              className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text dark:focus:border-obs-accent sm:w-auto"
-            >
-              {PACKAGE_SORT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              ariaLabel="Urutkan paket"
+              icon={<ArrowUpDown className="h-3.5 w-3.5" />}
+              options={PACKAGE_SORT_OPTIONS.map((opt) => ({
+                value: opt.value,
+                label: opt.label,
+              }))}
+            />
           </div>
         </div>
       </div>
 
       {/* Package Grid */}
       {!data ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          {[1, 2].map((i) => (
-            <div key={i} className="h-44 animate-pulse rounded-xl bg-slate-200/70 dark:bg-obs-card" />
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-48 animate-pulse rounded-[18px] bg-slate-200/70 dark:bg-obs-card" />
           ))}
         </div>
       ) : filteredPackages.length === 0 ? (
         <EmptyState
           icon={<BookOpen className="h-6 w-6" />}
-          title={search ? 'Paket tidak ditemukan' : 'Bank Soal masih kosong'}
+          title={
+            visibleBasePackages.length === 0 && hideDemoPackages && demoPackageCount > 0
+              ? 'Paket demo sedang disembunyikan'
+              : search
+                ? 'Paket tidak ditemukan'
+                : 'Bank Soal masih kosong'
+          }
           description={
-            search
-              ? 'Coba kata kunci atau filter jenis ujian lainnya.'
-              : 'Unggah file soal dalam format Excel, CSV, atau JSON, atau muat paket demo (CPNS SKD/SKB, UTBK-SNBT & Tes IQ).'
+            visibleBasePackages.length === 0 && hideDemoPackages && demoPackageCount > 0
+              ? `Terdapat ${demoPackageCount} paket demo yang disembunyikan. Tampilkan kembali atau unggah paket soal buatanmu.`
+              : search
+                ? 'Coba kata kunci atau filter jenis ujian lainnya.'
+                : 'Unggah file soal dalam format Excel, CSV, atau JSON, atau muat paket demo (CPNS SKD/SKB, UTBK-SNBT & Tes IQ).'
           }
           action={
-            !search && (
+            visibleBasePackages.length === 0 && hideDemoPackages && demoPackageCount > 0 ? (
+              <>
+                <Button
+                  variant="secondary"
+                  icon={<Eye className="h-4 w-4" />}
+                  onClick={() => {
+                    setHideDemoPackages(false);
+                    setPage(1);
+                  }}
+                >
+                  Tampilkan Paket Demo
+                </Button>
+                <Button icon={<FileUp className="h-4 w-4" />} onClick={() => navigate('/bank-soal/import')}>
+                  Import Soal
+                </Button>
+              </>
+            ) : !search ? (
               <>
                 <Button icon={<FileUp className="h-4 w-4" />} onClick={() => navigate('/bank-soal/import')}>
                   Import CSV / JSON
@@ -255,7 +321,7 @@ export function QuestionBankPage() {
                   Muat Paket Demo
                 </Button>
               </>
-            )
+            ) : undefined
           }
         />
       ) : (
@@ -266,94 +332,96 @@ export function QuestionBankPage() {
               const hasPassingGrade = pkg.categoryRules.some((r) => r.passingGrade !== null);
               const isDemo = isDemoPackage(pkg);
               return (
-                <Card key={pkg.id} className="min-w-0 flex flex-col justify-between transition-colors hover:border-slate-300 dark:hover:border-obs-hover">
-                  <CardContent className="space-y-3.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant="primary">{groupMap.get(pkg.examGroupId) ?? 'Umum'}</Badge>
-                        {isDemo ? (
-                          <Badge variant="warning">DEMO</Badge>
-                        ) : (
-                          <Badge variant="neutral">{pkg.sourceFormat}</Badge>
-                        )}
-                        {hasPassingGrade && <Badge variant="success">Passing Grade</Badge>}
-                      </div>
-                    <span className="shrink-0 text-[11px] text-slate-400 dark:text-obs-text-muted">
-                      {formatDateTimeId(pkg.createdAt)}
-                    </span>
-                  </div>
-
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/bank-soal/${pkg.id}`)}
-                      className="text-left text-base font-semibold text-slate-900 hover:text-blue-600 dark:text-obs-text dark:hover:text-obs-accent-tint"
-                    >
-                      {pkg.title}
-                    </button>
-                    {pkg.description && (
-                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-obs-text-secondary">
-                        {pkg.description}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {pkg.categoryRules.map((rule) => (
-                      <span
-                        key={rule.categoryId}
-                        className="inline-flex items-center gap-1 rounded-md border border-transparent bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary"
-                      >
-                        <span>{rule.categoryName}</span>
-                        <span className="tabular-nums-mono text-slate-500 dark:text-obs-text-muted">
-                          ({rule.questionCount})
+                <Card key={pkg.id} interactive className="flex min-w-0 flex-col justify-between">
+                  <CardContent className="flex h-full flex-col justify-between space-y-4 p-5">
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant="primary">{groupMap.get(pkg.examGroupId) ?? 'Umum'}</Badge>
+                          {isDemo ? (
+                            <Badge variant="warning">DEMO</Badge>
+                          ) : (
+                            <Badge variant="neutral">{pkg.sourceFormat}</Badge>
+                          )}
+                          {hasPassingGrade && <Badge variant="success">Passing Grade</Badge>}
+                        </div>
+                        <span className="shrink-0 text-[11px] text-slate-400 dark:text-obs-text-muted">
+                          {formatDateTimeId(pkg.createdAt)}
                         </span>
-                      </span>
-                    ))}
-                  </div>
+                      </div>
 
-                  <div className="flex items-center justify-between border-t border-slate-100 pt-3.5 dark:border-obs-border-subtle">
-                    <div className="flex items-center gap-3 text-xs font-medium text-slate-500 dark:text-obs-text-secondary">
-                      <span className="tabular-nums-mono">{totalQuestions} soal</span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5" />
-                        {pkg.defaultDurationMinutes} mnt
-                      </span>
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/bank-soal/${pkg.id}`)}
+                          className="text-left text-base font-bold text-slate-900 transition-colors hover:text-brand dark:text-obs-text dark:hover:text-brand-tint"
+                        >
+                          {pkg.title}
+                        </button>
+                        {pkg.description && (
+                          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-obs-text-secondary">
+                            {pkg.description}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {pkg.categoryRules.map((rule) => (
+                          <span
+                            key={rule.categoryId}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-900/6 bg-light-elevated px-2 py-1 text-xs font-medium text-slate-700 dark:border-white/6 dark:bg-obs-elevated dark:text-obs-text-secondary"
+                          >
+                            <span>{rule.categoryName}</span>
+                            <span className="tabular-nums-mono text-slate-500 dark:text-obs-text-muted">
+                              ({rule.questionCount})
+                            </span>
+                          </span>
+                        ))}
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        title="Lihat & edit soal di paket ini"
-                        onClick={() => navigate(`/bank-soal/${pkg.id}`)}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-obs-text-secondary dark:hover:bg-obs-elevated dark:hover:text-obs-text"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        title="Ekspor paket ke JSON"
-                        onClick={() => handleExport(pkg.id)}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-obs-text-secondary dark:hover:bg-obs-elevated dark:hover:text-obs-text"
-                      >
-                        <Download className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        title="Hapus paket"
-                        onClick={() => handleDelete(pkg.id, pkg.title, totalQuestions)}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-obs-text-secondary dark:hover:bg-[#EF4444]/12 dark:hover:text-obs-danger"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                      <Button
-                        size="sm"
-                        icon={<Play className="h-3.5 w-3.5" />}
-                        onClick={() => navigate(`/exam/setup?packageId=${pkg.id}`)}
-                      >
-                        Mulai
-                      </Button>
-                    </div>
+                    <div className="flex items-center justify-between border-t border-slate-900/6 pt-3.5 dark:border-white/6">
+                      <div className="flex items-center gap-3 text-xs font-medium text-slate-500 dark:text-obs-text-secondary">
+                        <span className="tabular-nums-mono">{totalQuestions} soal</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3.5 w-3.5" />
+                          {pkg.defaultDurationMinutes} mnt
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          title="Lihat & edit soal di paket ini"
+                          onClick={() => navigate(`/bank-soal/${pkg.id}`)}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-light-elevated hover:text-slate-900 dark:text-obs-text-secondary dark:hover:bg-obs-elevated dark:hover:text-obs-text"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Ekspor paket ke JSON"
+                          onClick={() => handleExport(pkg.id)}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-light-elevated hover:text-slate-900 dark:text-obs-text-secondary dark:hover:bg-obs-elevated dark:hover:text-obs-text"
+                        >
+                          <Download className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Hapus paket"
+                          onClick={() => handleDelete(pkg.id, pkg.title, totalQuestions)}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:text-obs-text-secondary dark:hover:bg-[#EF4444]/12 dark:hover:text-obs-danger"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                        <Button
+                          size="sm"
+                          icon={<Play className="h-3.5 w-3.5" />}
+                          onClick={() => navigate(`/exam/setup?packageId=${pkg.id}`)}
+                        >
+                          Mulai
+                        </Button>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>

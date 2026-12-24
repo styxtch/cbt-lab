@@ -8,6 +8,7 @@ import { toast } from '../../stores/useToastStore';
 import { processQuestionImageFile } from '../../utils/imageHelper';
 import { Button } from '../../components/ui/Button';
 import { RichMathText } from '../../components/ui/RichMathText';
+import { Select } from '../../components/ui/Select';
 
 const OPTION_LABELS = ['A', 'B', 'C', 'D', 'E'] as const;
 
@@ -327,31 +328,32 @@ export function QuestionEditorModal({
               <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-obs-text-secondary">
                 Kategori
               </label>
-              <select
+              <Select
                 value={creatingCategory ? '__NEW__' : categoryId}
-                onChange={(e) => handleCategoryChange(e.target.value)}
-                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:border-blue-500 focus:outline-none dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text dark:focus:border-obs-accent"
-              >
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name} ({cat.code})
-                  </option>
-                ))}
-                <option value="__NEW__">+ Buat Kategori Baru...</option>
-              </select>
+                onChange={handleCategoryChange}
+                surface="elevated"
+                ariaLabel="Kategori"
+                options={[
+                  ...categories.map((cat) => ({
+                    value: cat.id,
+                    label: `${cat.name} (${cat.code})`,
+                  })),
+                  { value: '__NEW__', label: '+ Buat Kategori Baru...' },
+                ]}
+              />
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-obs-text-secondary">
                 Tipe Penilaian
               </label>
-              <div className="grid grid-cols-2 rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-obs-border dark:bg-obs-canvas">
+              <div className="grid grid-cols-2 rounded-[11px] border border-slate-900/8 bg-light-elevated p-0.5 dark:border-white/8 dark:bg-obs-canvas">
                 <button
                   type="button"
                   onClick={() => setScoringType('STANDARD')}
-                  className={`rounded-md py-2 text-xs font-medium transition-colors ${
+                  className={`rounded-[8px] py-2 text-xs font-semibold transition-colors ${
                     scoringType === 'STANDARD'
-                      ? 'bg-white text-slate-900 shadow-xs dark:bg-obs-accent dark:text-obs-canvas dark:font-semibold dark:shadow-none'
+                      ? 'bg-brand text-white'
                       : 'text-slate-600 dark:text-obs-text-secondary'
                   }`}
                 >
@@ -360,9 +362,9 @@ export function QuestionEditorModal({
                 <button
                   type="button"
                   onClick={() => setScoringType('WEIGHTED_OPTION')}
-                  className={`rounded-md py-2 text-xs font-medium transition-colors ${
+                  className={`rounded-[8px] py-2 text-xs font-semibold transition-colors ${
                     scoringType === 'WEIGHTED_OPTION'
-                      ? 'bg-white text-slate-900 shadow-xs dark:bg-obs-accent dark:text-obs-canvas dark:font-semibold dark:shadow-none'
+                      ? 'bg-brand text-white'
                       : 'text-slate-600 dark:text-obs-text-secondary'
                   }`}
                 >
@@ -552,7 +554,7 @@ export function QuestionEditorModal({
                 <button
                   type="button"
                   onClick={handleAddOption}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline dark:text-obs-accent-tint"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline dark:text-brand-tint"
                 >
                   <Plus className="h-3.5 w-3.5" /> Tambah Opsi
                 </button>
@@ -614,7 +616,7 @@ export function QuestionEditorModal({
                       }}
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
                         opt.imageUrl
-                          ? 'border-blue-400 bg-blue-50 text-blue-600 dark:border-obs-accent dark:bg-[#10B981]/12 dark:text-obs-accent-tint'
+                          ? 'border-brand/50 bg-[#3B5BDB]/10 text-brand dark:border-brand dark:bg-[#3B5BDB]/16 dark:text-brand-tint'
                           : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:border-obs-border dark:bg-obs-elevated dark:text-obs-text-secondary dark:hover:bg-obs-hover dark:hover:text-obs-text'
                       }`}
                     >

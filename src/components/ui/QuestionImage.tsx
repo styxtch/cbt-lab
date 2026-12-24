@@ -5,9 +5,15 @@ interface QuestionImageProps {
   src: string;
   alt?: string;
   compact?: boolean;
+  forceLight?: boolean;
 }
 
-export function QuestionImage({ src, alt = 'Ilustrasi soal', compact = false }: QuestionImageProps) {
+export function QuestionImage({
+  src,
+  alt = 'Ilustrasi soal',
+  compact = false,
+  forceLight = false,
+}: QuestionImageProps) {
   const [zoomed, setZoomed] = useState(false);
 
   useEffect(() => {
@@ -26,7 +32,9 @@ export function QuestionImage({ src, alt = 'Ilustrasi soal', compact = false }: 
           type="button"
           onClick={() => setZoomed(true)}
           title="Klik untuk memperbesar gambar"
-          className="group relative inline-block max-w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 transition-colors hover:border-blue-400 dark:border-obs-border dark:bg-obs-elevated dark:hover:border-obs-accent/60"
+          className={`group relative inline-block max-w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 transition-colors hover:border-blue-400 ${
+            forceLight ? '' : 'dark:border-obs-border dark:bg-obs-elevated dark:hover:border-obs-accent/60'
+          }`}
         >
           <img
             src={src}
@@ -62,7 +70,9 @@ export function QuestionImage({ src, alt = 'Ilustrasi soal', compact = false }: 
             src={src}
             alt={alt}
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[88vh] max-w-[92vw] rounded-xl border border-white/15 bg-white object-contain shadow-2xl dark:bg-obs-card"
+            className={`max-h-[88vh] max-w-[92vw] rounded-xl border border-white/15 bg-white object-contain shadow-2xl ${
+              forceLight ? '' : 'dark:bg-obs-card'
+            }`}
           />
         </div>
       )}

@@ -48,6 +48,8 @@ export function SettingsPage() {
   const setFontSize = usePreferencesStore((s) => s.setFontSize);
   const showQuestionTimer = usePreferencesStore((s) => s.showQuestionTimer);
   const setShowQuestionTimer = usePreferencesStore((s) => s.setShowQuestionTimer);
+  const hideDemoPackages = usePreferencesStore((s) => s.hideDemoPackages);
+  const setHideDemoPackages = usePreferencesStore((s) => s.setHideDemoPackages);
 
   const isInstalled = usePwaStore((s) => s.isInstalled);
   const installPrompt = usePwaStore((s) => s.installPrompt);
@@ -209,33 +211,33 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-obs-text">Pengaturan</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-obs-text-secondary">
-          Atur tampilan, status aplikasi offline (PWA), dan cadangkan data bank soal & riwayat ujianmu.
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-obs-text">Pengaturan</h1>
+        <p className="mt-1 text-[13.5px] text-slate-600 dark:text-obs-text-secondary">
+          Atur tampilan, status aplikasi offline (PWA), dan cadangkan data bank soal &amp; riwayat ujianmu.
         </p>
       </div>
 
       {/* Appearance */}
       <Card>
         <CardHeader>
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-obs-text">Tampilan & Baca Soal</h2>
+          <h2 className="text-sm font-bold text-slate-900 dark:text-obs-text">Tampilan &amp; Baca Soal</h2>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <div className="text-sm font-medium text-slate-900 dark:text-obs-text">Tema Antarmuka</div>
+              <div className="text-sm font-semibold text-slate-900 dark:text-obs-text">Tema Antarmuka</div>
               <div className="text-xs text-slate-500 dark:text-obs-text-secondary">
-                Pilih mode terang atau gelap (Obsidian Slate) sesuai kenyamanan matamu.
+                Pilih mode terang atau gelap (Obsidian Glass) sesuai kenyamanan matamu.
               </div>
             </div>
-            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-obs-border dark:bg-obs-canvas">
+            <div className="inline-flex rounded-[11px] border border-slate-900/8 bg-light-elevated p-[3px] dark:border-white/8 dark:bg-obs-elevated">
               <button
                 type="button"
                 onClick={() => setTheme('light')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
+                className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors ${
                   theme === 'light'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 dark:text-obs-text-secondary dark:hover:text-obs-text'
+                    ? 'bg-brand text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-obs-text-secondary dark:hover:text-obs-text'
                 }`}
               >
                 <Sun className="h-3.5 w-3.5" /> Terang
@@ -243,10 +245,10 @@ export function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setTheme('dark')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
+                className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors ${
                   theme === 'dark'
-                    ? 'bg-obs-accent text-obs-canvas font-semibold'
-                    : 'text-slate-600 dark:text-obs-text-secondary'
+                    ? 'bg-brand text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-obs-text-secondary dark:hover:text-obs-text'
                 }`}
               >
                 <Moon className="h-3.5 w-3.5" /> Gelap
@@ -254,14 +256,14 @@ export function SettingsPage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between dark:border-obs-border-subtle">
+          <div className="flex flex-col gap-3 border-t border-slate-900/6 pt-5 sm:flex-row sm:items-center sm:justify-between dark:border-white/6">
             <div>
-              <div className="text-sm font-medium text-slate-900 dark:text-obs-text">Ukuran Teks Soal Default</div>
+              <div className="text-sm font-semibold text-slate-900 dark:text-obs-text">Ukuran Teks Soal Default</div>
               <div className="text-xs text-slate-500 dark:text-obs-text-secondary">
                 Berlaku pada Ruang Ujian dan Mode Review Pembahasan.
               </div>
             </div>
-            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-obs-border dark:bg-obs-canvas">
+            <div className="inline-flex rounded-[11px] border border-slate-900/8 bg-light-elevated p-[3px] dark:border-white/8 dark:bg-obs-elevated">
               {(
                 [
                   { id: 'normal', label: 'Normal' },
@@ -273,10 +275,10 @@ export function SettingsPage() {
                   key={opt.id}
                   type="button"
                   onClick={() => setFontSize(opt.id)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
+                  className={`rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors ${
                     fontSize === opt.id
-                      ? 'bg-blue-600 text-white shadow-xs dark:bg-obs-accent dark:text-obs-canvas dark:font-semibold dark:shadow-none'
-                      : 'text-slate-600 dark:text-obs-text-secondary dark:hover:text-obs-text'
+                      ? 'bg-brand text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-obs-text-secondary dark:hover:text-obs-text'
                   }`}
                 >
                   {opt.label}
@@ -299,6 +301,23 @@ export function SettingsPage() {
               }}
               label="Tampilkan Durasi per Soal saat Ujian"
               description="Menampilkan berapa lama waktu yang dihabiskan pada soal yang sedang dibuka. Rata-rata waktu menjawab tetap dicatat untuk halaman hasil."
+            />
+          </div>
+
+          <div className="border-t border-slate-100 pt-5 dark:border-obs-border-subtle">
+            <Switch
+              checked={hideDemoPackages}
+              onChange={(checked) => {
+                setHideDemoPackages(checked);
+                toast.info(
+                  checked ? 'Paket demo disembunyikan' : 'Paket demo ditampilkan kembali',
+                  checked
+                    ? 'Paket demo tidak ditampilkan di Dashboard, Lobby Ujian, dan Bank Soal.'
+                    : 'Paket demo tampil kembali di bagian bawah daftar paket buatanmu.'
+                );
+              }}
+              label="Sembunyikan Paket Demo"
+              description="Menyembunyikan paket demo bawaan di Dashboard, Lobby Persiapan Ujian, dan Bank Soal tanpa menghapusnya."
             />
           </div>
         </CardContent>

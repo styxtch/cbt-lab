@@ -4,6 +4,7 @@ export type ScoringType = 'STANDARD' | 'WEIGHTED_OPTION';
 export type SessionMode = 'PACKAGE' | 'CUSTOM';
 export type SessionStatus = 'IN_PROGRESS' | 'SUBMITTED';
 export type SourceFormat = 'JSON' | 'CSV' | 'XLSX' | 'ZIP' | 'DEMO' | 'MANUAL';
+export type ExamRunnerUiMode = 'MODERN' | 'BKN_CAT';
 
 export interface ExamGroup {
   id: string;
@@ -117,6 +118,8 @@ export interface ExamSession {
   shuffleOptions: boolean;
   allowPause?: boolean;
   isPaused?: boolean;
+  runnerUiMode?: ExamRunnerUiMode;
+  participantName?: string;
   formationPresetId?: CpnsFormationPresetId;
   formationPresetLabel?: string;
   cumulativePassingGrade?: number | null;

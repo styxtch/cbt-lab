@@ -21,25 +21,31 @@ function getTotalQuestions(pkg: ExamPackage): number {
   return pkg.categoryRules.reduce((sum, r) => sum + r.questionCount, 0);
 }
 
-export function sortPackages(packages: ExamPackage[], sortBy: PackageSortOption): ExamPackage[] {
-  const copy = [...packages];
+function compareBySortOption(a: ExamPackage, b: ExamPackage, sortBy: PackageSortOption): number {
   switch (sortBy) {
     case 'oldest':
-      return copy.sort((a, b) => a.createdAt - b.createdAt);
+      return a.createdAt - b.createdAt;
     case 'title_asc':
-      return copy.sort((a, b) => a.title.localeCompare(b.title, 'id'));
+      return a.title.localeCompare(b.title, 'id');
     case 'title_desc':
-      return copy.sort((a, b) => b.title.localeCompare(a.title, 'id'));
+      return b.title.localeCompare(a.title, 'id');
     case 'questions_desc':
-      return copy.sort((a, b) => getTotalQuestions(b) - getTotalQuestions(a) || b.createdAt - a.createdAt);
+      return getTotalQuestions(b) - getTotalQuestions(a) || b.createdAt - a.createdAt;
     case 'duration_desc':
-      return copy.sort(
-        (a, b) => b.defaultDurationMinutes - a.defaultDurationMinutes || b.createdAt - a.createdAt
-      );
+      return b.defaultDurationMinutes - a.defaultDurationMinutes || b.createdAt - a.createdAt;
     case 'newest':
     default:
-      return copy.sort((a, b) => b.createdAt - a.createdAt);
+      return b.createdAt - a.createdAt;
   }
+}
+
+export function sortPackages(packages: ExamPackage[], sortBy: PackageSortOption): ExamPackage[] {
+  return [...packages].sort((a, b) => {
+    // Paket buatan user selalu berada di atas paket demo pada semua mode urutan
+    const demoDiff = Number(isDemoPackage(a)) - Number(isDemoPackage(b));
+    if (demoDiff !== 0) return demoDiff;
+    return compareBySortOption(a, b, sortBy);
+  });
 }
 
 export function isDemoPackage(pkg: Pick<ExamPackage, 'isDemo' | 'sourceFormat'>): boolean {

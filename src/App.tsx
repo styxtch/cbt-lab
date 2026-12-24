@@ -40,7 +40,7 @@ function RouteFallback() {
   return (
     <div className="flex min-h-[40vh] items-center justify-center">
       <div className="inline-flex items-center gap-2 text-sm text-slate-500 dark:text-obs-text-secondary">
-        <Loader2 className="h-4 w-4 animate-spin text-blue-600 dark:text-obs-accent" />
+        <Loader2 className="h-4 w-4 animate-spin text-brand dark:text-brand-tint" />
         Memuat halaman...
       </div>
     </div>

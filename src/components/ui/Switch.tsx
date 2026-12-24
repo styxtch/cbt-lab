@@ -10,14 +10,14 @@ export function Switch({ checked, onChange, label, description, disabled = false
   return (
     <label
       className={`flex items-center justify-between gap-3 ${
-        disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+        disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
       }`}
     >
       {(label || description) && (
         <div className="min-w-0">
-          {label && <div className="text-sm font-medium text-slate-900 dark:text-obs-text">{label}</div>}
+          {label && <div className="text-sm font-semibold text-slate-900 dark:text-obs-text">{label}</div>}
           {description && (
-            <div className="text-xs text-slate-500 dark:text-obs-text-secondary">{description}</div>
+            <div className="text-xs text-slate-500 dark:text-obs-text-muted">{description}</div>
           )}
         </div>
       )}
@@ -27,13 +27,15 @@ export function Switch({ checked, onChange, label, description, disabled = false
         aria-checked={checked}
         disabled={disabled}
         onClick={() => !disabled && onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:focus-visible:ring-obs-accent focus-visible:ring-offset-2 dark:focus-visible:ring-offset-obs-canvas ${
-          checked ? 'bg-blue-600 dark:bg-obs-accent' : 'bg-slate-200 dark:bg-obs-active'
+        className={`relative inline-flex h-6 w-[42px] shrink-0 items-center rounded-full border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 dark:focus-visible:ring-offset-obs-canvas ${
+          checked
+            ? 'border-brand bg-brand'
+            : 'border-slate-900/14 bg-light-hover dark:border-white/15 dark:bg-obs-hover'
         }`}
       >
         <span
-          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform duration-150 ${
-            checked ? 'translate-x-6 dark:bg-obs-canvas' : 'translate-x-1 dark:bg-obs-text'
+          className={`inline-block h-[18px] w-[18px] transform rounded-full bg-white shadow-xs transition-transform duration-150 ${
+            checked ? 'translate-x-[20px]' : 'translate-x-[2px]'
           }`}
         />
       </button>

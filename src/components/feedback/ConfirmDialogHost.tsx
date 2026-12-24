@@ -9,8 +9,8 @@ const VARIANT_CONFIG: Record<
 > = {
   info: {
     icon: Info,
-    iconBg: 'bg-blue-50 dark:bg-[#10B981]/12 dark:border dark:border-[#10B981]/30',
-    iconColor: 'text-blue-600 dark:text-obs-accent-tint',
+    iconBg: 'bg-[#3B5BDB]/10 dark:bg-[#3B5BDB]/16 dark:border dark:border-[#849DFF]/30',
+    iconColor: 'text-brand dark:text-brand-tint',
     buttonVariant: 'primary',
   },
   warning: {
@@ -90,7 +90,7 @@ export function ConfirmDialogHost() {
         }}
       />
 
-      <div className="animate-modal-enter obs-overlay-shadow relative z-10 w-full max-w-md rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xl dark:border-obs-border dark:bg-obs-card">
+      <div className="animate-modal-enter obs-overlay-shadow relative z-10 w-full max-w-md rounded-2xl border border-slate-900/10 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-obs-card">
         <div className="flex items-start gap-3.5">
           <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${cfg.iconBg}`}>
             <Icon className={`h-5 w-5 ${cfg.iconColor}`} />
@@ -121,7 +121,7 @@ export function ConfirmDialogHost() {
                 }`}
               >
                 <div className="text-[11px] font-medium opacity-85">{item.label}</div>
-                <div className="tabular-nums-mono mt-0.5 text-lg font-bold">{item.value}</div>
+                <div className="tabular-nums-mono mt-0.5 text-base font-bold sm:text-lg">{item.value}</div>
               </div>
             ))}
           </div>

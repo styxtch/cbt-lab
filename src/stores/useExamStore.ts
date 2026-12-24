@@ -33,6 +33,7 @@ interface ExamStoreState {
   toggleFlag: () => Promise<void>;
   pauseExam: () => Promise<void>;
   resumeExam: () => Promise<void>;
+  resetTickClock: () => void;
   tickTimer: () => Promise<{ autoSubmitted: boolean; sessionId?: string }>;
   persistTimerNow: () => Promise<void>;
   submitActiveSession: (autoSubmitted?: boolean) => Promise<ExamSession | null>;
@@ -219,6 +220,10 @@ export const useExamStore = create<ExamStoreState>((set, get) => ({
     } catch {
       // ignore
     }
+  },
+
+  resetTickClock: () => {
+    set({ lastTickAt: Date.now() });
   },
 
   tickTimer: async () => {

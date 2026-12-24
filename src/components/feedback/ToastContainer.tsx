@@ -26,9 +26,9 @@ const VARIANT_META: Record<
   },
   info: {
     icon: Info,
-    iconClass: 'text-blue-600 dark:text-[#60A5FA]',
-    barClass: 'bg-blue-500 dark:bg-obs-blue',
-    borderClass: 'border-blue-200/80 dark:border-obs-border',
+    iconClass: 'text-brand dark:text-brand-tint',
+    barClass: 'bg-brand',
+    borderClass: 'border-[#3B5BDB]/25 dark:border-[#849DFF]/30',
   },
 };
 
@@ -69,7 +69,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: strin
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className={`pointer-events-auto animate-toast-enter obs-overlay-shadow relative overflow-hidden rounded-xl border bg-white shadow-lg ring-1 ring-slate-900/5 dark:bg-obs-card dark:ring-0 ${meta.borderClass}`}
+      className={`pointer-events-auto animate-toast-enter obs-overlay-shadow relative overflow-hidden rounded-2xl border bg-white shadow-lg ring-1 ring-slate-900/5 dark:bg-obs-card dark:ring-0 ${meta.borderClass}`}
     >
       <div className="flex items-start gap-3 p-3.5 pr-9">
         <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${meta.iconClass}`} />
@@ -87,7 +87,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: strin
                 item.action?.onClick();
                 onDismiss(item.id);
               }}
-              className="mt-2 inline-flex items-center text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-obs-accent-tint dark:hover:text-emerald-300"
+              className="mt-2 inline-flex items-center text-xs font-semibold text-brand hover:text-brand-hover dark:text-brand-tint dark:hover:text-white"
             >
               {item.action.label}
             </button>
