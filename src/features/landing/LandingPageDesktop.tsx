@@ -291,7 +291,7 @@ export function LandingPageDesktop({ state }: LandingPageDesktopProps) {
 
           <div className="grid gap-4 sm:grid-cols-3">
             <Reveal delay={60}>
-              <div className="surface-card surface-card-interactive h-full rounded-2xl border border-slate-900/8 bg-white p-5 dark:border-white/8 dark:bg-obs-card">
+              <div className="landing-elevated-card surface-card-interactive h-full rounded-2xl border border-slate-900/8 bg-white p-5 dark:border-white/8 dark:bg-obs-card">
                 <div className="tabular-nums-mono inline-flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-sm font-extrabold text-white">
                   01
                 </div>
@@ -306,7 +306,7 @@ export function LandingPageDesktop({ state }: LandingPageDesktopProps) {
             </Reveal>
 
             <Reveal delay={160}>
-              <div className="surface-card surface-card-interactive h-full rounded-2xl border border-slate-900/8 bg-white p-5 dark:border-white/8 dark:bg-obs-card">
+              <div className="landing-elevated-card surface-card-interactive h-full rounded-2xl border border-slate-900/8 bg-white p-5 dark:border-white/8 dark:bg-obs-card">
                 <div className="tabular-nums-mono inline-flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-sm font-extrabold text-white">
                   02
                 </div>
@@ -321,7 +321,7 @@ export function LandingPageDesktop({ state }: LandingPageDesktopProps) {
             </Reveal>
 
             <Reveal delay={260}>
-              <div className="surface-card surface-card-interactive h-full rounded-2xl border border-slate-900/8 bg-white p-5 dark:border-white/8 dark:bg-obs-card">
+              <div className="landing-elevated-card surface-card-interactive h-full rounded-2xl border border-slate-900/8 bg-white p-5 dark:border-white/8 dark:bg-obs-card">
                 <div className="tabular-nums-mono inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 text-sm font-extrabold text-white dark:bg-obs-accent">
                   03
                 </div>

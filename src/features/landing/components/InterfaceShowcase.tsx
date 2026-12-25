@@ -136,7 +136,7 @@ const MODERN_OPTIONS = [
 export function InterfaceShowcase() {
   const globalTheme = usePreferencesStore((s) => s.theme);
   const [activeTab, setActiveTab] = useState<PreviewTabKey>('exam');
-  const [examMode, setExamMode] = useState<ExamViewSubMode>('bkn');
+  const [examMode, setExamMode] = useState<ExamViewSubMode>('modern');
   const [bknDraft, setBknDraft] = useState<string | null>('B');
   const [bknSaved, setBknSaved] = useState<string | null>('B');
   const [modernSelected, setModernSelected] = useState<string | null>('B');
@@ -1571,7 +1571,7 @@ export function InterfaceShowcase() {
 
         {/* Browser Frame Container */}
         <Reveal delay={170}>
-          <div className="surface-card mt-5 overflow-hidden rounded-2xl border border-slate-900/10 bg-white dark:border-white/10 dark:bg-obs-card">
+          <div className="landing-elevated-card mt-5 overflow-hidden rounded-2xl border border-slate-900/10 bg-white dark:border-white/10 dark:bg-obs-card">
           {/* Window Chrome */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-900/8 bg-light-elevated px-4 py-3 dark:border-white/8 dark:bg-obs-elevated/90">
             <div className="flex min-w-0 items-center gap-2">

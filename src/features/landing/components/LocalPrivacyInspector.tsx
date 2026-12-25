@@ -93,7 +93,7 @@ export function LocalPrivacyInspector({
   };
 
   const inspectorCard = (
-    <div className="surface-card overflow-hidden rounded-[22px] border border-slate-900/10 bg-white dark:border-white/10 dark:bg-obs-card">
+    <div className="landing-elevated-card overflow-hidden rounded-[22px] border border-slate-900/10 bg-white dark:border-white/10 dark:bg-obs-card">
       {/* Inspector Header Chrome & Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-900/8 bg-light-elevated px-3.5 py-2.5 dark:border-white/8 dark:bg-obs-elevated/90 sm:px-4">
         <div className="flex items-center gap-1.5">

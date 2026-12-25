@@ -187,7 +187,7 @@ export function LandingInteractiveBento() {
         <div className="mt-8 grid gap-5 lg:grid-cols-12">
           {/* Card A: Interactive CPNS SKD Passing Grade Simulator */}
           <Reveal delay={60} className="lg:col-span-7">
-            <div className="surface-card h-full rounded-[26px] border border-brand/15 bg-gradient-to-br from-[#EAF2FF] via-[#F1F6FF] to-white p-5 dark:border-brand-tint/18 dark:from-[#3B5BDB]/20 dark:via-[#131726] dark:to-[#121520] sm:p-7">
+            <div className="landing-elevated-card h-full rounded-[26px] border border-brand/15 bg-gradient-to-br from-[#EAF2FF] via-[#F1F6FF] to-white p-5 dark:border-brand-tint/18 dark:from-[#3B5BDB]/20 dark:via-[#131726] dark:to-[#121520] sm:p-7">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h3 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-obs-text sm:text-xl">
@@ -339,7 +339,7 @@ export function LandingInteractiveBento() {
 
           {/* Card B: Interactive Offline PWA & Auto-Save Simulator */}
           <Reveal delay={140} className="lg:col-span-5">
-            <div className="surface-card flex h-full flex-col justify-between rounded-[26px] border border-emerald-500/18 bg-gradient-to-br from-[#E7F9F1] via-[#F2FCF7] to-white p-5 dark:border-obs-accent-tint/18 dark:from-[#10B981]/16 dark:via-[#111A1B] dark:to-[#12161E] sm:p-7">
+            <div className="landing-elevated-card-emerald flex h-full flex-col justify-between rounded-[26px] border border-emerald-500/18 bg-gradient-to-br from-[#E7F9F1] via-[#F2FCF7] to-white p-5 dark:border-obs-accent-tint/18 dark:from-[#10B981]/16 dark:via-[#111A1B] dark:to-[#12161E] sm:p-7">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-obs-accent-tint">
@@ -430,7 +430,7 @@ export function LandingInteractiveBento() {
 
         {/* ROW 2: Fanned Multi-Domain Cards */}
         <Reveal delay={120}>
-          <div className="mt-14 grid items-center gap-8 lg:grid-cols-12">
+          <div className="mt-24 grid items-center gap-8 sm:mt-32 lg:grid-cols-12">
             <div className="lg:col-span-5">
               <div className="text-xs font-bold tracking-widest text-brand uppercase dark:text-brand-tint">
                 Multi-Domain Ujian

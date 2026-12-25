@@ -119,6 +119,48 @@
   box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
+.landing-elevated-card {
+  box-shadow:
+    0 20px 50px -14px rgba(15, 23, 42, 0.14),
+    0 8px 20px -6px rgba(59, 91, 219, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.dark .landing-elevated-card {
+  box-shadow:
+    0 22px 54px -12px rgba(0, 0, 0, 0.65),
+    0 6px 20px -6px rgba(59, 91, 219, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.landing-elevated-card-emerald {
+  box-shadow:
+    0 20px 50px -14px rgba(15, 23, 42, 0.13),
+    0 8px 20px -6px rgba(16, 185, 129, 0.13),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.dark .landing-elevated-card-emerald {
+  box-shadow:
+    0 22px 54px -12px rgba(0, 0, 0, 0.65),
+    0 6px 20px -6px rgba(16, 185, 129, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.landing-elevated-card.surface-card-interactive:hover {
+  box-shadow:
+    0 26px 58px -14px rgba(15, 23, 42, 0.18),
+    0 10px 24px -6px rgba(59, 91, 219, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.dark .landing-elevated-card.surface-card-interactive:hover {
+  box-shadow:
+    0 28px 64px -12px rgba(0, 0, 0, 0.75),
+    0 8px 24px -6px rgba(59, 91, 219, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
 .dark .obs-overlay-shadow {
   box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.60), 0 2px 6px 0 rgba(0, 0, 0, 0.40);
 }
