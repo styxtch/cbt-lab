@@ -10,6 +10,7 @@ import {
   Sparkles,
   Timer,
   TrendingUp,
+  Trophy,
 } from 'lucide-react';
 import { formatCountdown, formatDateTimeId, formatDurationReadable } from '../../utils/formatTime';
 import { isDemoPackage } from '../../utils/sortPackages';
@@ -37,6 +38,7 @@ export function DashboardPageDesktop({ state }: DashboardPageDesktopProps) {
     passedCount,
     avgPercent,
     bestSession,
+    bestByDomain,
     avgSecPerQuestion,
     sessionsThisWeek,
     isBrandNew,
@@ -68,6 +70,14 @@ export function DashboardPageDesktop({ state }: DashboardPageDesktopProps) {
     return (
       <div className="space-y-6">
         <div className="relative overflow-hidden rounded-[22px] border border-slate-900/8 bg-white/90 p-7 backdrop-blur-md surface-card dark:border-white/8 dark:bg-obs-card/88 sm:p-9">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-brand/65"
+          />
+          <div
+            aria-hidden="true"
+            className="card-motif-blueprint-wide pointer-events-none absolute inset-0"
+          />
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-12 -top-16 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(59,91,219,0.11)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(59,91,219,0.18)_0%,transparent_70%)]"
@@ -131,6 +141,14 @@ export function DashboardPageDesktop({ state }: DashboardPageDesktopProps) {
         >
           <div
             aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-brand/65"
+          />
+          <div
+            aria-hidden="true"
+            className="card-motif-blueprint-wide pointer-events-none absolute inset-0"
+          />
+          <div
+            aria-hidden="true"
             className="pointer-events-none absolute -right-10 -top-14 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(59,91,219,0.10)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(59,91,219,0.16)_0%,transparent_70%)]"
           />
 
@@ -173,9 +191,10 @@ export function DashboardPageDesktop({ state }: DashboardPageDesktopProps) {
         {/* Active Session Bento Card */}
         {activeSession && (
           <div className="relative flex flex-col justify-between overflow-hidden rounded-[22px] border border-amber-500/30 bg-white p-6 surface-card dark:border-[#F59E0B]/32 dark:bg-obs-card lg:col-span-5">
-            <div className="absolute inset-x-0 top-0 h-[3px] bg-amber-500 dark:bg-obs-amber" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-amber-500 dark:bg-obs-amber" />
+            <div aria-hidden="true" className="card-motif-stripes pointer-events-none absolute inset-0" />
 
-            <div>
+            <div className="relative z-10">
               <div className="flex items-center justify-between gap-2">
                 <Badge variant="warning">
                   {activeSession.isPaused ? 'Ujian Dijeda' : 'Sesi Berlangsung'}
@@ -208,7 +227,7 @@ export function DashboardPageDesktop({ state }: DashboardPageDesktopProps) {
               </div>
             </div>
 
-            <div className="mt-5 flex items-center gap-2">
+            <div className="relative z-10 mt-5 flex items-center gap-2">
               <Button
                 className="flex-1"
                 onClick={() => void handleResumeSession(activeSession, activeAnsweredCount)}
@@ -230,8 +249,10 @@ export function DashboardPageDesktop({ state }: DashboardPageDesktopProps) {
 
       {/* 4 KPI Bento Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card interactive>
-          <CardContent className="flex flex-col gap-3 p-[18px] sm:p-5">
+        <Card interactive className="relative overflow-hidden">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-brand/65" />
+          <div aria-hidden="true" className="card-motif-stripes pointer-events-none absolute inset-0" />
+          <CardContent className="relative z-10 flex flex-col gap-3 p-[18px] sm:p-5">
             <div className="flex items-center justify-between">
               <div className="flex h-[38px] w-[38px] items-center justify-center rounded-xl bg-[#3B5BDB]/10 text-brand dark:bg-[#3B5BDB]/16 dark:text-brand-tint">
                 <BookOpen className="h-[19px] w-[19px]" />
@@ -252,8 +273,10 @@ export function DashboardPageDesktop({ state }: DashboardPageDesktopProps) {
           </CardContent>
         </Card>
 
-        <Card interactive>
-          <CardContent className="flex flex-col gap-3 p-[18px] sm:p-5">
+        <Card interactive className="relative overflow-hidden">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-emerald-500/65 dark:bg-obs-accent/70" />
+          <div aria-hidden="true" className="card-motif-stripes pointer-events-none absolute inset-0" />
+          <CardContent className="relative z-10 flex flex-col gap-3 p-[18px] sm:p-5">
             <div className="flex items-center justify-between">
               <div className="flex h-[38px] w-[38px] items-center justify-center rounded-xl bg-emerald-500/11 text-emerald-600 dark:bg-[#10B981]/14 dark:text-obs-accent-tint">
                 <Award className="h-[19px] w-[19px]" />
@@ -275,15 +298,19 @@ export function DashboardPageDesktop({ state }: DashboardPageDesktopProps) {
                 {passedCount > 0
                   ? `${passedCount} sesi lulus passing grade`
                   : activeSession
-                  ? '1 sesi sedang berjalan'
-                  : 'Belum ada sesi selesai'}
+                    ? '1 sesi sedang berjalan'
+                    : submittedSessions.length > 0
+                      ? '0 sesi lulus passing grade'
+                      : 'Belum ada sesi selesai'}
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card interactive>
-          <CardContent className="flex flex-col gap-3 p-[18px] sm:p-5">
+        <Card interactive className="relative overflow-hidden">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-violet-500/65" />
+          <div aria-hidden="true" className="card-motif-stripes pointer-events-none absolute inset-0" />
+          <CardContent className="relative z-10 flex flex-col gap-3 p-[18px] sm:p-5">
             <div className="flex items-center justify-between">
               <div className="flex h-[38px] w-[38px] items-center justify-center rounded-xl bg-violet-500/10 text-violet-600 dark:bg-violet-400/14 dark:text-violet-300">
                 <TrendingUp className="h-[19px] w-[19px]" />
@@ -312,8 +339,10 @@ export function DashboardPageDesktop({ state }: DashboardPageDesktopProps) {
           </CardContent>
         </Card>
 
-        <Card interactive>
-          <CardContent className="flex flex-col gap-3 p-[18px] sm:p-5">
+        <Card interactive className="relative overflow-hidden">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-amber-500/65 dark:bg-obs-amber/70" />
+          <div aria-hidden="true" className="card-motif-stripes pointer-events-none absolute inset-0" />
+          <CardContent className="relative z-10 flex flex-col gap-3 p-[18px] sm:p-5">
             <div className="flex items-center justify-between">
               <div className="flex h-[38px] w-[38px] items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:bg-[#F59E0B]/14 dark:text-[#FBBF24]">
                 <Timer className="h-[19px] w-[19px]" />
@@ -341,6 +370,158 @@ export function DashboardPageDesktop({ state }: DashboardPageDesktopProps) {
         </Card>
       </div>
 
+      {/* Rekor Skor Tertinggi per Domain Ujian */}
+      {bestByDomain.length > 0 && (
+        <section aria-label="Rekor skor tertinggi per domain ujian">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/14 text-amber-600 dark:bg-[#F59E0B]/16 dark:text-[#FBBF24]">
+                <Trophy className="h-3.5 w-3.5" />
+              </span>
+              <h2 className="text-sm font-bold tracking-tight text-slate-900 dark:text-obs-text">
+                Rekor Skor Tertinggi per Domain
+              </h2>
+            </div>
+            <span className="text-xs text-slate-400 dark:text-obs-text-muted">
+              Klik untuk buka scorecard
+            </span>
+          </div>
+
+          {bestByDomain.length === 1 ? (
+            (() => {
+              const rec = bestByDomain[0];
+              return (
+                <button
+                  type="button"
+                  onClick={() => goToHistoryDetail(rec.session.id)}
+                  className="surface-card surface-card-interactive group relative flex w-full flex-wrap items-center justify-between gap-4 overflow-hidden rounded-2xl border border-amber-500/20 bg-white px-5 py-4 text-left transition-all hover:border-amber-500/40 dark:border-[#F59E0B]/22 dark:bg-obs-card dark:hover:border-[#F59E0B]/45"
+                >
+                  <div
+                    aria-hidden="true"
+                    className="card-motif-record-glow pointer-events-none absolute inset-0"
+                  />
+                  <Trophy
+                    aria-hidden="true"
+                    strokeWidth={1.35}
+                    className="pointer-events-none absolute -bottom-5 right-3 h-28 w-28 -rotate-12 text-amber-500/[0.09] dark:text-[#FBBF24]/[0.11]"
+                  />
+
+                  <div className="relative z-10 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-[11px] font-bold text-brand dark:border-brand/35 dark:bg-brand/16 dark:text-brand-tint">
+                        {rec.domainLabel}
+                      </span>
+                      {rec.session.isPassed === true && (
+                        <Badge variant="success" className="text-[10.5px]">
+                          Lulus PG
+                        </Badge>
+                      )}
+                      <span className="text-[11.5px] text-slate-400 dark:text-obs-text-muted">
+                        Terbaik dari {rec.attemptCount} sesi ·{' '}
+                        {formatDateTimeId(rec.session.submittedAt ?? rec.session.startedAt).split(',')[0]}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 truncate text-sm font-bold text-slate-900 dark:text-obs-text">
+                      {rec.session.title}
+                    </div>
+                  </div>
+
+                  <div className="relative z-10 flex shrink-0 items-center gap-4">
+                    <div className="text-right">
+                      <div className="flex items-baseline justify-end gap-1.5">
+                        <span className="tabular-nums-mono text-2xl font-extrabold tracking-tight text-slate-900 dark:text-obs-text">
+                          {rec.score}
+                        </span>
+                        <span className="tabular-nums-mono text-xs font-semibold text-slate-400 dark:text-obs-text-muted">
+                          / {rec.maxScore}
+                        </span>
+                      </div>
+                      <div className="tabular-nums-mono text-xs font-bold text-emerald-600 dark:text-obs-accent-tint">
+                        Capaian {rec.percent}%
+                      </div>
+                    </div>
+
+                    <span className="inline-flex items-center gap-1 rounded-xl border border-slate-900/10 bg-white/85 px-3 py-1.5 text-xs font-semibold text-slate-700 backdrop-blur-xs transition-colors group-hover:border-brand/30 group-hover:text-brand dark:border-white/10 dark:bg-obs-elevated/90 dark:text-obs-text dark:group-hover:border-brand-tint/40 dark:group-hover:text-brand-tint">
+                      Scorecard
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  </div>
+                </button>
+              );
+            })()
+          ) : (
+            <div
+              className={`grid gap-3.5 ${
+                bestByDomain.length === 2
+                  ? 'sm:grid-cols-2'
+                  : bestByDomain.length === 3
+                    ? 'sm:grid-cols-3'
+                    : 'sm:grid-cols-2 lg:grid-cols-4'
+              }`}
+            >
+              {bestByDomain.map((rec) => (
+                <button
+                  key={rec.domain}
+                  type="button"
+                  onClick={() => goToHistoryDetail(rec.session.id)}
+                  className="surface-card surface-card-interactive group relative flex flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-amber-500/20 bg-white p-4 text-left transition-all hover:border-amber-500/40 dark:border-[#F59E0B]/22 dark:bg-obs-card dark:hover:border-[#F59E0B]/45"
+                >
+                  <div
+                    aria-hidden="true"
+                    className="card-motif-record-glow pointer-events-none absolute inset-0"
+                  />
+                  <Trophy
+                    aria-hidden="true"
+                    strokeWidth={1.35}
+                    className="pointer-events-none absolute -bottom-4 -right-2 h-24 w-24 -rotate-12 text-amber-500/[0.09] dark:text-[#FBBF24]/[0.11]"
+                  />
+
+                  <div className="relative z-10 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-[11px] font-bold text-brand dark:border-brand/35 dark:bg-brand/16 dark:text-brand-tint">
+                      {rec.domainLabel}
+                    </span>
+                    {rec.session.isPassed === true ? (
+                      <Badge variant="success" className="text-[10.5px]">
+                        Lulus PG
+                      </Badge>
+                    ) : (
+                      <span className="tabular-nums-mono text-[11px] font-bold text-slate-500 dark:text-obs-text-secondary">
+                        {rec.percent}%
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="relative z-10">
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="tabular-nums-mono text-2xl font-extrabold tracking-tight text-slate-900 dark:text-obs-text">
+                        {rec.score}
+                      </span>
+                      <span className="tabular-nums-mono text-xs font-semibold text-slate-400 dark:text-obs-text-muted">
+                        / {rec.maxScore}
+                      </span>
+                      <span className="tabular-nums-mono ml-auto text-xs font-bold text-emerald-600 dark:text-obs-accent-tint">
+                        {rec.percent}%
+                      </span>
+                    </div>
+                    <div className="mt-1 truncate text-xs font-semibold text-slate-700 dark:text-obs-text-secondary">
+                      {rec.session.title}
+                    </div>
+                  </div>
+
+                  <div className="relative z-10 flex items-center justify-between gap-2 border-t border-slate-900/6 pt-2.5 text-[11px] text-slate-400 dark:border-white/6 dark:text-obs-text-muted">
+                    <span>
+                      Terbaik dari {rec.attemptCount} sesi ·{' '}
+                      {formatDateTimeId(rec.session.submittedAt ?? rec.session.startedAt).split(',')[0]}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand dark:text-obs-text-muted dark:group-hover:text-brand-tint" />
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Main Content Grid: Chart (Left) + Quick Packages & Recent History (Right) */}
       <div className={`grid gap-5 ${submittedSessions.length > 0 ? 'lg:grid-cols-12' : 'lg:grid-cols-2'}`}>
         {submittedSessions.length > 0 && (
@@ -355,8 +536,10 @@ export function DashboardPageDesktop({ state }: DashboardPageDesktopProps) {
           }`}
         >
           {/* Paket Siap Latihan */}
-          <Card className="min-w-0">
-            <CardHeader className="flex items-center justify-between">
+          <Card className="relative min-w-0 overflow-hidden">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-brand/45" />
+            <div aria-hidden="true" className="card-motif-blueprint pointer-events-none absolute inset-0" />
+            <CardHeader className="relative z-10 flex items-center justify-between">
               <h2 className="text-[15px] font-bold tracking-tight text-slate-900 dark:text-obs-text">
                 Paket Siap Latihan
               </h2>
@@ -367,7 +550,7 @@ export function DashboardPageDesktop({ state }: DashboardPageDesktopProps) {
                 Semua
               </Link>
             </CardHeader>
-            <CardContent className="space-y-2.5">
+            <CardContent className="relative z-10 space-y-2.5">
               {visiblePackages.slice(0, 3).map((pkg) => {
                 const qTotal = pkg.categoryRules.reduce((sum, r) => sum + r.questionCount, 0);
                 return (
@@ -425,8 +608,16 @@ export function DashboardPageDesktop({ state }: DashboardPageDesktopProps) {
           </Card>
 
           {/* Riwayat Terbaru */}
-          <Card className="min-w-0">
-            <CardHeader className="flex items-center justify-between">
+          <Card className="relative min-w-0 overflow-hidden">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-emerald-500/45 dark:bg-obs-accent/50"
+            />
+            <div
+              aria-hidden="true"
+              className="card-motif-blueprint pointer-events-none absolute inset-0"
+            />
+            <CardHeader className="relative z-10 flex items-center justify-between">
               <h2 className="text-[15px] font-bold tracking-tight text-slate-900 dark:text-obs-text">
                 Riwayat Terbaru
               </h2>
@@ -437,7 +628,7 @@ export function DashboardPageDesktop({ state }: DashboardPageDesktopProps) {
                 Laporan
               </Link>
             </CardHeader>
-            <CardContent>
+            <CardContent className="relative z-10">
               {recentSessions.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-8 text-center">
                   <History className="h-8 w-8 text-slate-300 dark:text-obs-text-disabled" />

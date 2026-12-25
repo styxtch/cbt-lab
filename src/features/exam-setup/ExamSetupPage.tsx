@@ -859,12 +859,17 @@ export function ExamSetupPage() {
                           : 'border-slate-900/8 bg-white hover:border-brand/50 dark:border-white/8 dark:bg-obs-card dark:hover:border-brand/60'
                       }`}
                     >
-                      {/* Subtle Top Accent Bar */}
+                      {/* Subtle Top Accent Bar + Blueprint Motif */}
                       <div
-                        className={`absolute inset-x-0 top-0 h-[3px] opacity-80 transition-opacity group-hover:opacity-100 ${visual.topAccent}`}
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-x-0 top-0 h-[3px] opacity-80 transition-opacity group-hover:opacity-100 ${visual.topAccent}`}
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="card-motif-blueprint pointer-events-none absolute inset-0"
                       />
 
-                      <div className="w-full space-y-3.5 pt-0.5">
+                      <div className="relative z-10 w-full space-y-3.5 pt-0.5">
                         {/* Top Row: Domain Icon + Badges */}
                         <div className="flex items-start justify-between gap-2">
                           <div
@@ -952,7 +957,7 @@ export function ExamSetupPage() {
                       </div>
 
                       {/* Footer Action */}
-                      <div className="mt-4 flex w-full items-center justify-between border-t border-slate-900/6 pt-3 text-xs font-bold text-brand dark:border-white/6 dark:text-brand-tint">
+                      <div className="relative z-10 mt-4 flex w-full items-center justify-between border-t border-slate-900/6 pt-3 text-xs font-bold text-brand dark:border-white/6 dark:text-brand-tint">
                         <span>Pilih &amp; Atur Ujian</span>
                         <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                       </div>
@@ -973,13 +978,21 @@ export function ExamSetupPage() {
         </div>
         )
       ) : (
-        <Card className="mx-auto max-w-3xl">
-          <CardHeader>
+        <Card className="relative mx-auto max-w-3xl overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-brand/55"
+          />
+          <div
+            aria-hidden="true"
+            className="card-motif-blueprint-wide pointer-events-none absolute inset-0"
+          />
+          <CardHeader className="relative z-10">
             <h2 className="text-sm font-bold text-slate-900 dark:text-obs-text">
               Pilih Jenis Ujian &amp; Kategori Soal
             </h2>
           </CardHeader>
-          <CardContent className="space-y-5">
+          <CardContent className="relative z-10 space-y-5">
             <div className="flex flex-wrap gap-2">
               {data.groups.map((g) => (
                 <button

@@ -1,21 +1,52 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  BookOpen,
+  Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ChevronsRight,
   Clock,
+  Eraser,
+  Flag,
+  Keyboard,
   List,
   LogOut,
   Maximize2,
+  Minimize2,
+  Moon,
+  Pause,
+  Play,
   Save,
+  Sun,
+  Timer,
+  TrendingUp,
   Upload,
   X,
 } from 'lucide-react';
 import { ProgressBar } from '../../../components/ui/ProgressBar';
 import { RichMathText } from '../../../components/ui/RichMathText';
+import { usePreferencesStore } from '../../../stores/usePreferencesStore';
 import { Reveal } from './Reveal';
 
 type PreviewTabKey = 'exam' | 'dashboard' | 'scorecard' | 'bank';
 type ExamViewSubMode = 'bkn' | 'modern';
+type DashboardPreviewDomain = 'CPNS_SKD' | 'UTBK';
+type ModernNavFilter = 'ALL' | 'UNANSWERED' | 'FLAGGED';
+type ModernFontScale = 'sm' | 'md' | 'lg';
+
+const MODERN_FONT_ORDER: ModernFontScale[] = ['sm', 'md', 'lg'];
+
+const MODERN_SHORTCUT_LIST = [
+  { keys: ['A', 'D'], sep: '–', label: 'Pilih opsi jawaban' },
+  { keys: ['←', '→'], sep: '/', label: 'Pindah soal sebelumnya / berikutnya' },
+  { keys: ['F'], sep: '', label: 'Tandai / hapus tanda ragu-ragu' },
+  { keys: ['Backspace'], sep: '', label: 'Kosongkan jawaban soal aktif' },
+  { keys: ['?'], sep: '', label: 'Buka / tutup panduan pintasan' },
+];
 
 const TABS: {
   key: PreviewTabKey;
@@ -35,7 +66,7 @@ const TABS: {
     label: '2. Dashboard & Tren Nilai',
     url: 'cbt-lab.app/dashboard',
     caption:
-      'Ringkasan progres belajar, statistik cepat, sesi aktif, dan grafik tren perkembangan nilai.',
+      'Ringkasan progres belajar, filter tren per jenis ujian & subtes, serta garis ambang batas passing grade.',
   },
   {
     key: 'scorecard',
@@ -53,14 +84,32 @@ const TABS: {
   },
 ];
 
-const TREND_POINTS = [
-  { label: 'TO 1', score: 372, x: 36, y: 112 },
-  { label: 'TO 2', score: 386, x: 142, y: 98 },
-  { label: 'TO 3', score: 398, x: 248, y: 82 },
-  { label: 'TO 4', score: 407, x: 354, y: 68 },
-  { label: 'TO 5', score: 416, x: 460, y: 52 },
-  { label: 'TO 6', score: 426, x: 564, y: 30 },
+const SKD_TREND_POINTS = [
+  { label: 'TO 1', date: '10 Des', title: 'Tryout SKD CPNS #1', score: 372, max: 550, pct: 68, x: 56, y: 76, passed: true },
+  { label: 'TO 2', date: '13 Des', title: 'Tryout SKD CPNS #2', score: 386, max: 550, pct: 70, x: 162, y: 72, passed: true },
+  { label: 'TO 3', date: '16 Des', title: 'Tryout SKD CPNS #3', score: 398, max: 550, pct: 72, x: 268, y: 69, passed: true },
+  { label: 'TO 4', date: '19 Des', title: 'Tryout SKD CPNS #4', score: 407, max: 550, pct: 74, x: 374, y: 65, passed: true },
+  { label: 'TO 5', date: '22 Des', title: 'Tryout SKD CPNS #5', score: 416, max: 550, pct: 76, x: 480, y: 61, passed: true },
+  { label: 'TO 6', date: '24 Des', title: 'Tryout SKD CPNS #6', score: 426, max: 550, pct: 77, x: 586, y: 58, passed: true },
 ];
+
+const UTBK_TREND_POINTS = [
+  { label: 'TO 1', date: '11 Des', title: 'Tryout UTBK-SNBT #1', score: 580, max: 1000, pct: 58, x: 56, y: 92, passed: null },
+  { label: 'TO 2', date: '14 Des', title: 'Tryout UTBK-SNBT #2', score: 615, max: 1000, pct: 62, x: 162, y: 85, passed: null },
+  { label: 'TO 3', date: '17 Des', title: 'Tryout UTBK-SNBT #3', score: 640, max: 1000, pct: 64, x: 268, y: 81, passed: null },
+  { label: 'TO 4', date: '20 Des', title: 'Tryout UTBK-SNBT #4', score: 675, max: 1000, pct: 68, x: 374, y: 74, passed: null },
+  { label: 'TO 5', date: '22 Des', title: 'Tryout UTBK-SNBT #5', score: 695, max: 1000, pct: 70, x: 480, y: 70, passed: null },
+  { label: 'TO 6', date: '24 Des', title: 'Tryout UTBK-SNBT #6', score: 730, max: 1000, pct: 73, x: 586, y: 65, passed: null },
+];
+
+function buildPreviewCurve(pts: Array<{ x: number; y: number }>): string {
+  let d = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const midX = ((pts[i].x + pts[i + 1].x) / 2).toFixed(1);
+    d += ` C ${midX} ${pts[i].y}, ${midX} ${pts[i + 1].y}, ${pts[i + 1].x} ${pts[i + 1].y}`;
+  }
+  return d;
+}
 
 const BKN_OPTIONS = [
   {
@@ -85,13 +134,43 @@ const MODERN_OPTIONS = [
 ] as const;
 
 export function InterfaceShowcase() {
+  const globalTheme = usePreferencesStore((s) => s.theme);
   const [activeTab, setActiveTab] = useState<PreviewTabKey>('exam');
   const [examMode, setExamMode] = useState<ExamViewSubMode>('bkn');
   const [bknDraft, setBknDraft] = useState<string | null>('B');
   const [bknSaved, setBknSaved] = useState<string | null>('B');
-  const [modernSelected, setModernSelected] = useState<string>('B');
-  const [selectedTrendIdx, setSelectedTrendIdx] = useState<number>(TREND_POINTS.length - 1);
+  const [modernSelected, setModernSelected] = useState<string | null>('B');
+  const [modernFlagged, setModernFlagged] = useState(false);
+  const [modernShortcutsOpen, setModernShortcutsOpen] = useState(false);
+  const [modernThemeOverride, setModernThemeOverride] = useState<{
+    base: 'light' | 'dark';
+    mode: 'light' | 'dark';
+  } | null>(null);
+  const [modernFontScale, setModernFontScale] = useState<ModernFontScale>('md');
+  const [modernPaused, setModernPaused] = useState(false);
+  const [modernNavFilter, setModernNavFilter] = useState<ModernNavFilter>('ALL');
+  const [dashboardDomain, setDashboardDomain] = useState<DashboardPreviewDomain>('CPNS_SKD');
+  const [selectedTrendIdx, setSelectedTrendIdx] = useState<number>(SKD_TREND_POINTS.length - 1);
   const [expanded, setExpanded] = useState(false);
+
+  const effectiveModernTheme =
+    modernThemeOverride && modernThemeOverride.base === globalTheme
+      ? modernThemeOverride.mode
+      : globalTheme;
+  const isModernDark = effectiveModernTheme === 'dark';
+  const modernFontIdx = MODERN_FONT_ORDER.indexOf(modernFontScale);
+
+  useEffect(() => {
+    if (!modernShortcutsOpen) return;
+    const handleMouseDown = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest('[data-modern-shortcuts]')) {
+        setModernShortcutsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleMouseDown);
+    return () => document.removeEventListener('mousedown', handleMouseDown);
+  }, [modernShortcutsOpen]);
 
   const bknAnsweredCount = bknSaved ? 14 : 13;
   const bknProgressPct = Math.round((bknAnsweredCount / 110) * 100);
@@ -301,89 +380,551 @@ export function InterfaceShowcase() {
         );
       }
 
-      // Modern Exam Sub-View
+      // Modern Exam Sub-View — Faithful replica of ExamRunnerPage + QuestionCard + QuestionGrid
+      const modernAnsweredCount = modernSelected ? 17 : 16;
+      const modernUnansweredCount = 20 - modernAnsweredCount;
+      const modernProgressPct = Math.round((modernAnsweredCount / 20) * 100);
+      const modernFlagCount = modernFlagged ? 2 : 1;
+
+      const isModernNumAnswered = (num: number) =>
+        (num <= 17 && num !== 14) || (num === 18 && modernSelected !== null);
+      const isModernNumFlagged = (num: number) => num === 13 || (num === 18 && modernFlagged);
+
+      const modernFilteredNumbers = Array.from({ length: 20 }, (_, i) => i + 1).filter((num) => {
+        if (modernNavFilter === 'UNANSWERED') return !isModernNumAnswered(num);
+        if (modernNavFilter === 'FLAGGED') return isModernNumFlagged(num);
+        return true;
+      });
+
+      const stemTextClass =
+        modernFontScale === 'sm'
+          ? 'text-xs leading-relaxed'
+          : modernFontScale === 'lg'
+            ? 'text-[15.5px] sm:text-base leading-relaxed'
+            : 'text-[13.5px] sm:text-sm leading-relaxed';
+
+      const optionTextClass =
+        modernFontScale === 'sm'
+          ? 'text-[11.5px]'
+          : modernFontScale === 'lg'
+            ? 'text-sm sm:text-[15px]'
+            : 'text-xs sm:text-[13px]';
+
+      const m = isModernDark
+        ? {
+            shell: 'border-white/8 bg-obs-canvas text-obs-text',
+            topbar: 'border-white/8 bg-obs-canvas/95',
+            railTrack: 'bg-white/6',
+            card: 'border-white/8 bg-obs-card',
+            divider: 'border-white/6',
+            title: 'text-obs-text',
+            secondary: 'text-obs-text-secondary',
+            muted: 'text-obs-text-muted',
+            controlBtn:
+              'border-white/10 bg-obs-card text-obs-text-secondary hover:bg-obs-elevated hover:text-obs-text',
+            controlBtnActive: 'border-brand bg-[#3B5BDB]/16 text-brand-tint',
+            controlTextBtn:
+              'border-white/10 bg-obs-card text-obs-text hover:bg-obs-elevated',
+            actionBtn: 'border-white/10 bg-obs-elevated text-obs-text',
+            actionBtnHover: 'hover:bg-obs-hover',
+            pillSoft: 'border-white/8 bg-obs-elevated text-obs-text-secondary',
+            brandBadge: 'border-brand/35 bg-brand/16 text-brand-tint',
+            savedText: 'text-obs-accent-tint',
+            timerIcon: 'text-brand-tint',
+            optionIdle:
+              'border-white/8 bg-obs-card hover:border-white/15 hover:bg-obs-elevated',
+            optionSelected: 'border-brand bg-[#3B5BDB]/16 ring-2 ring-[#3B5BDB]/20',
+            optionBadgeIdle: 'border-white/8 bg-obs-elevated text-obs-text-secondary',
+            optionLabelText: 'text-obs-text',
+            clearBtn: 'text-obs-text-secondary hover:bg-obs-elevated hover:text-obs-text',
+            segmentedTrack: 'border-white/6 bg-obs-elevated',
+            segmentedActive: 'bg-obs-card text-obs-text shadow-xs',
+            segmentedIdle: 'text-obs-text-secondary hover:text-obs-text',
+            tileEmpty: 'border-white/8 bg-obs-elevated text-obs-text-secondary',
+            tileFlagged: 'border-[#F59E0B]/35 bg-[#F59E0B]/14 text-[#FBBF24]',
+            tileAnswered: 'border-[#10B981]/32 bg-[#10B981]/14 text-obs-accent-tint',
+            tileAnsweredDot: 'bg-obs-accent-tint',
+            legendAnswered: 'bg-obs-accent',
+            legendFlagged: 'bg-obs-amber',
+            legendEmpty: 'border-white/20 bg-obs-elevated',
+            flagBadge: 'border-amber-500/35 bg-amber-500/14 text-amber-300',
+            popover: 'border-white/12 bg-obs-card shadow-2xl',
+            popoverClose: 'text-obs-text-muted hover:text-obs-text',
+            kbd: 'border-white/10 bg-obs-elevated text-obs-text',
+            pauseOverlay: 'bg-obs-canvas/82',
+            pauseCard: 'border-white/12 bg-obs-card shadow-2xl',
+            pauseActiveBtn:
+              'border-amber-500/40 bg-amber-500/16 text-amber-300 hover:bg-amber-500/24',
+            timerPaused: 'border-amber-500/40 bg-amber-500/14 text-amber-300',
+          }
+        : {
+            shell: 'border-slate-900/8 bg-light-canvas text-slate-900',
+            topbar: 'border-slate-900/8 bg-white/95',
+            railTrack: 'bg-slate-900/6',
+            card: 'border-slate-900/8 bg-white',
+            divider: 'border-slate-900/6',
+            title: 'text-slate-900',
+            secondary: 'text-slate-500',
+            muted: 'text-slate-400',
+            controlBtn:
+              'border-slate-900/10 bg-white text-slate-500 hover:bg-light-elevated hover:text-slate-900',
+            controlBtnActive: 'border-brand bg-[#3B5BDB]/10 text-brand',
+            controlTextBtn:
+              'border-slate-900/10 bg-white text-slate-700 hover:bg-light-elevated',
+            actionBtn: 'border-slate-900/10 bg-white text-slate-700',
+            actionBtnHover: 'hover:bg-light-elevated',
+            pillSoft: 'border-slate-900/8 bg-light-elevated text-slate-600',
+            brandBadge: 'border-brand/25 bg-brand/10 text-brand',
+            savedText: 'text-emerald-700',
+            timerIcon: 'text-brand',
+            optionIdle:
+              'border-slate-900/8 bg-white hover:border-slate-900/15 hover:bg-light-elevated',
+            optionSelected: 'border-brand bg-[#3B5BDB]/10 ring-2 ring-[#3B5BDB]/12',
+            optionBadgeIdle: 'border-slate-900/8 bg-light-elevated text-slate-700',
+            optionLabelText: 'text-slate-800',
+            clearBtn: 'text-slate-500 hover:bg-light-elevated hover:text-slate-900',
+            segmentedTrack: 'border-slate-900/6 bg-light-elevated',
+            segmentedActive: 'bg-white text-slate-900 shadow-xs',
+            segmentedIdle: 'text-slate-500 hover:text-slate-900',
+            tileEmpty: 'border-slate-900/8 bg-light-elevated text-slate-600',
+            tileFlagged: 'border-amber-500/35 bg-amber-500/14 text-amber-800',
+            tileAnswered: 'border-emerald-500/30 bg-emerald-500/12 text-emerald-700',
+            tileAnsweredDot: 'bg-emerald-600',
+            legendAnswered: 'bg-emerald-500',
+            legendFlagged: 'bg-amber-500',
+            legendEmpty: 'border-slate-900/18 bg-light-elevated',
+            flagBadge: 'border-amber-500/35 bg-amber-500/14 text-amber-800',
+            popover: 'border-slate-900/10 bg-white shadow-xl',
+            popoverClose: 'text-slate-400 hover:text-slate-700',
+            kbd: 'border-slate-900/10 bg-light-elevated text-slate-700',
+            pauseOverlay: 'bg-slate-100/82',
+            pauseCard: 'border-slate-900/10 bg-white shadow-xl',
+            pauseActiveBtn:
+              'border-amber-500/40 bg-amber-500/14 text-amber-800 hover:bg-amber-500/20',
+            timerPaused: 'border-amber-500/40 bg-amber-500/12 text-amber-800',
+          };
+
       return (
-        <div className="rounded-xl border border-slate-900/8 bg-light-canvas p-4 dark:border-white/8 dark:bg-obs-canvas sm:p-5">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-lg bg-brand/14 px-2.5 py-1 text-xs font-bold text-brand dark:bg-brand/18 dark:text-brand-tint">
-                UTBK-SNBT • Penalaran Matematika
-              </span>
-              <span className="tabular-nums-mono rounded-lg bg-white px-2.5 py-1 text-xs text-slate-600 shadow-2xs dark:bg-obs-elevated dark:text-obs-text-secondary">
-                Durasi soal: 00:48
-              </span>
+        <div
+          style={{ colorScheme: isModernDark ? 'dark' : 'light' }}
+          className={`overflow-hidden rounded-xl border transition-colors duration-200 ${m.shell}`}
+        >
+          {/* Exam Top Bar with 3px Progress Rail */}
+          <div className={`border-b transition-colors duration-200 ${m.topbar}`}>
+            <div className={`h-[3px] w-full overflow-hidden ${m.railTrack}`}>
+              <div
+                className="h-full bg-brand transition-[width] duration-300"
+                style={{ width: `${modernProgressPct}%` }}
+              />
             </div>
-            <div className="flex items-center gap-1.5 text-xs">
-              <span className="rounded-lg bg-white px-2 py-1 font-bold text-slate-600 shadow-2xs dark:bg-obs-elevated dark:text-obs-text-secondary">
-                A- / A+
-              </span>
-              <span className="rounded-lg bg-white px-2 py-1 font-bold text-slate-600 shadow-2xs dark:bg-obs-elevated dark:text-obs-text-secondary">
-                Fullscreen
-              </span>
-              <span className="rounded-lg bg-white px-2 py-1 font-bold text-slate-600 shadow-2xs dark:bg-obs-elevated dark:text-obs-text-secondary">
-                Shortcut ?
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 sm:px-4">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span
+                  className={`inline-flex h-8 items-center gap-1 rounded-[9px] border px-2.5 text-[11px] font-semibold ${m.controlTextBtn}`}
+                >
+                  <ArrowLeft className="h-3 w-3" />
+                  Keluar
+                </span>
+                <div className="min-w-0">
+                  <div className={`truncate text-xs font-bold sm:text-[13px] ${m.title}`}>
+                    Tryout UTBK-SNBT 2026
+                  </div>
+                  <div className={`hidden items-center gap-1.5 text-[10.5px] sm:flex ${m.secondary}`}>
+                    <span className="tabular-nums-mono">{modernAnsweredCount}/20 terjawab</span>
+                    <span>·</span>
+                    <span className={`inline-flex items-center gap-0.5 font-semibold ${m.savedText}`}>
+                      <Check className="h-3 w-3" /> Tersimpan otomatis
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1.5">
+                {/* 1. Keyboard Shortcuts Popover */}
+                <div data-modern-shortcuts className="relative hidden md:block">
+                  <button
+                    type="button"
+                    title="Pintasan Keyboard"
+                    aria-label="Pintasan Keyboard"
+                    aria-expanded={modernShortcutsOpen}
+                    onClick={() => setModernShortcutsOpen((prev) => !prev)}
+                    className={`flex h-8 w-8 items-center justify-center rounded-[9px] border transition-colors ${
+                      modernShortcutsOpen ? m.controlBtnActive : m.controlBtn
+                    }`}
+                  >
+                    <Keyboard className="h-3.5 w-3.5" />
+                  </button>
+
+                  {modernShortcutsOpen && (
+                    <div
+                      className={`animate-modal-enter absolute right-0 top-10 z-30 w-64 rounded-2xl border p-3.5 ${m.popover}`}
+                    >
+                      <div className="mb-2.5 flex items-center justify-between">
+                        <span className={`text-xs font-bold ${m.title}`}>Pintasan Keyboard</span>
+                        <button
+                          type="button"
+                          onClick={() => setModernShortcutsOpen(false)}
+                          aria-label="Tutup pintasan keyboard"
+                          className={`rounded p-0.5 transition-colors ${m.popoverClose}`}
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <div className="space-y-2 text-[11.5px]">
+                        {MODERN_SHORTCUT_LIST.map((item) => (
+                          <div key={item.label} className="flex items-center justify-between gap-2.5">
+                            <span className={m.secondary}>{item.label}</span>
+                            <span className="inline-flex shrink-0 items-center gap-1">
+                              {item.keys.map((k, idx) => (
+                                <span key={k} className="inline-flex items-center gap-1">
+                                  {idx > 0 && <span className={`text-[10px] ${m.muted}`}>{item.sep}</span>}
+                                  <kbd
+                                    className={`rounded-md border px-1.5 py-0.5 font-mono text-[10.5px] font-semibold ${m.kbd}`}
+                                  >
+                                    {k}
+                                  </kbd>
+                                </span>
+                              ))}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* 2. Preview-only Theme Toggle */}
+                <button
+                  type="button"
+                  title={isModernDark ? 'Mode Terang (Pratinjau)' : 'Mode Gelap (Pratinjau)'}
+                  aria-label={isModernDark ? 'Mode Terang Pratinjau' : 'Mode Gelap Pratinjau'}
+                  onClick={() =>
+                    setModernThemeOverride({
+                      base: globalTheme,
+                      mode: isModernDark ? 'light' : 'dark',
+                    })
+                  }
+                  className={`hidden h-8 w-8 items-center justify-center rounded-[9px] border transition-colors md:flex ${m.controlBtn}`}
+                >
+                  {isModernDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+                </button>
+
+                {/* 3. Fullscreen / Expand Preview Modal Toggle */}
+                <button
+                  type="button"
+                  title={expanded ? 'Perkecil Tampilan' : 'Perbesar Tampilan'}
+                  aria-label={expanded ? 'Perkecil Tampilan' : 'Perbesar Tampilan'}
+                  onClick={() => setExpanded((prev) => !prev)}
+                  className={`hidden h-8 w-8 items-center justify-center rounded-[9px] border transition-colors md:flex ${
+                    expanded ? m.controlBtnActive : m.controlBtn
+                  }`}
+                >
+                  {expanded ? (
+                    <Minimize2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <Maximize2 className="h-3.5 w-3.5" />
+                  )}
+                </button>
+
+                {/* 4. Font Size Controls (A- / A+) */}
+                <div
+                  className={`hidden h-8 items-center rounded-[9px] border px-0.5 text-[11px] font-bold sm:flex ${m.controlBtn}`}
+                >
+                  <button
+                    type="button"
+                    title="Perkecil ukuran teks soal"
+                    aria-label="Perkecil ukuran teks soal"
+                    disabled={modernFontIdx <= 0}
+                    onClick={() =>
+                      setModernFontScale(MODERN_FONT_ORDER[Math.max(0, modernFontIdx - 1)])
+                    }
+                    className={`rounded-[6px] px-1.5 py-1 transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${m.actionBtnHover}`}
+                  >
+                    A-
+                  </button>
+                  <button
+                    type="button"
+                    title="Perbesar ukuran teks soal"
+                    aria-label="Perbesar ukuran teks soal"
+                    disabled={modernFontIdx >= MODERN_FONT_ORDER.length - 1}
+                    onClick={() =>
+                      setModernFontScale(
+                        MODERN_FONT_ORDER[Math.min(MODERN_FONT_ORDER.length - 1, modernFontIdx + 1)]
+                      )
+                    }
+                    className={`rounded-[6px] px-1.5 py-1 transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${m.actionBtnHover}`}
+                  >
+                    A+
+                  </button>
+                </div>
+
+                {/* 5. Pause / Resume Toggle */}
+                <button
+                  type="button"
+                  onClick={() => setModernPaused((prev) => !prev)}
+                  className={`hidden h-8 items-center gap-1 rounded-[9px] border px-2.5 text-[11px] font-semibold transition-colors sm:inline-flex ${
+                    modernPaused ? m.pauseActiveBtn : m.controlTextBtn
+                  }`}
+                >
+                  {modernPaused ? (
+                    <>
+                      <Play className="h-3 w-3" />
+                      Lanjut
+                    </>
+                  ) : (
+                    <>
+                      <Pause className="h-3 w-3" />
+                      Pause
+                    </>
+                  )}
+                </button>
+
+                {/* Timer Pill */}
+                <span
+                  className={`tabular-nums-mono inline-flex h-8 items-center gap-1.5 rounded-[9px] border px-2.5 text-xs font-extrabold transition-colors ${
+                    modernPaused ? m.timerPaused : `${m.card} ${m.title}`
+                  }`}
+                >
+                  <Clock className={`h-3.5 w-3.5 ${modernPaused ? '' : m.timerIcon}`} />
+                  00:24:18
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-12">
-            <div className="rounded-xl border border-slate-900/8 bg-white p-4 dark:border-white/8 dark:bg-obs-card lg:col-span-8">
-              <div className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:text-obs-text-muted">
-                Soal 18 dari 20 • Dukungan KaTeX Offline &amp; Gambar
+          {/* 2-Column Workspace */}
+          <div className="relative grid items-start gap-4 p-4 lg:grid-cols-12 sm:p-5">
+            {/* Pause Overlay */}
+            {modernPaused && (
+              <div
+                className={`absolute inset-0 z-20 flex items-center justify-center p-4 backdrop-blur-xs ${m.pauseOverlay}`}
+              >
+                <div
+                  className={`animate-modal-enter w-full max-w-xs rounded-2xl border p-5 text-center ${m.pauseCard}`}
+                >
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/15 text-amber-500">
+                    <Pause className="h-5 w-5" />
+                  </div>
+                  <div className={`mt-3 text-sm font-extrabold ${m.title}`}>Ujian Dijeda</div>
+                  <p className={`mt-1 text-xs leading-relaxed ${m.secondary}`}>
+                    Timer &amp; lembar soal dihentikan sementara. Klik lanjutkan untuk kembali ke
+                    pratinjau soal.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setModernPaused(false)}
+                    className="mt-4 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-semibold text-white transition-colors hover:bg-brand-hover"
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                    Lanjutkan Ujian
+                  </button>
+                </div>
               </div>
-              <p className="mt-2 text-sm leading-relaxed text-slate-800 dark:text-obs-text">
+            )}
+
+            {/* LEFT: QuestionCard Replica */}
+            <div className={`rounded-[18px] border p-4 sm:p-5 lg:col-span-8 ${m.card}`}>
+              {/* Header Metadata */}
+              <div className={`flex flex-wrap items-center justify-between gap-2 border-b pb-3 ${m.divider}`}>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className={`tabular-nums-mono text-xs font-extrabold sm:text-sm ${m.title}`}>
+                    Soal No. 18
+                  </span>
+                  <span className={`text-[11px] ${m.muted}`}>dari 20</span>
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${m.brandBadge}`}
+                  >
+                    Penalaran Matematika
+                  </span>
+                  <span
+                    className={`hidden rounded-full border px-2.5 py-0.5 text-[11px] font-semibold sm:inline-flex ${m.pillSoft}`}
+                  >
+                    Debit &amp; Rasio
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`tabular-nums-mono inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${m.pillSoft}`}
+                  >
+                    <Timer className={`h-3 w-3 ${m.muted}`} />
+                    00:48
+                  </span>
+                  {modernFlagged && (
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${m.flagBadge}`}
+                    >
+                      <Flag className="h-2.5 w-2.5" /> Ragu-ragu
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Stem */}
+              <p className={`mt-3.5 font-medium transition-[font-size] duration-150 ${stemTextClass} ${m.title}`}>
                 <RichMathText text="Sebuah tangki air terisi penuh dalam waktu 6 jam oleh pipa A dan 4 jam oleh pipa B. Jika kedua pipa dibuka bersamaan, debit gabungan mengikuti persamaan $\frac{1}{t} = \frac{1}{6} + \frac{1}{4}$. Waktu pengisian penuh adalah..." />
               </p>
-              <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2 sm:text-sm">
+
+              {/* 1-Column Vertical Option Tiles (Real QuestionCard layout) */}
+              <div className="mt-4 space-y-2">
                 {MODERN_OPTIONS.map((opt) => {
-                  const active = modernSelected === opt.key;
+                  const selected = modernSelected === opt.key;
                   return (
                     <button
                       key={opt.key}
                       type="button"
                       onClick={() => setModernSelected(opt.key)}
-                      className={`rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
-                        active
-                          ? 'border-brand bg-brand/12 font-bold text-brand dark:bg-brand/18 dark:text-brand-tint'
-                          : 'border-slate-900/8 bg-light-elevated/70 text-slate-700 hover:border-brand/40 dark:border-white/8 dark:bg-obs-elevated dark:text-obs-text-secondary'
+                      className={`group flex w-full items-center gap-3 rounded-[13px] border-[1.5px] px-3 py-2.5 text-left transition-all ${
+                        selected ? m.optionSelected : m.optionIdle
                       }`}
                     >
-                      {opt.key}. {opt.text} {active ? '✓' : ''}
+                      <span
+                        className={`tabular-nums-mono flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border text-xs font-bold transition-colors ${
+                          selected ? 'border-brand bg-brand text-white' : m.optionBadgeIdle
+                        }`}
+                      >
+                        {opt.key}
+                      </span>
+                      <span
+                        className={`font-medium transition-[font-size] duration-150 ${optionTextClass} ${m.optionLabelText}`}
+                      >
+                        {opt.text}
+                      </span>
                     </button>
                   );
                 })}
               </div>
+
+              {/* Desktop Action Bar */}
+              <div className={`mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3.5 ${m.divider}`}>
+                <span
+                  className={`inline-flex h-8 items-center gap-1 rounded-[10px] border px-2.5 text-[11.5px] font-semibold ${m.actionBtn}`}
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  Sebelumnya
+                </span>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setModernFlagged((prev) => !prev)}
+                    className={`inline-flex h-8 items-center gap-1 rounded-[10px] border px-2.5 text-[11.5px] font-semibold transition-colors ${
+                      modernFlagged
+                        ? 'border-amber-500/40 bg-amber-400 text-slate-950'
+                        : `${m.actionBtn} ${m.actionBtnHover}`
+                    }`}
+                  >
+                    <Flag className="h-3 w-3" />
+                    {modernFlagged ? 'Hapus Ragu' : 'Tandai Ragu-ragu'}
+                  </button>
+                  {modernSelected && (
+                    <button
+                      type="button"
+                      onClick={() => setModernSelected(null)}
+                      className={`inline-flex h-8 items-center gap-1 rounded-[10px] px-2 text-[11.5px] font-semibold transition-colors ${m.clearBtn}`}
+                    >
+                      <Eraser className="h-3 w-3" />
+                      Kosongkan
+                    </button>
+                  )}
+                </div>
+
+                <span className="inline-flex h-8 items-center gap-1 rounded-[10px] bg-brand px-3 text-[11.5px] font-semibold text-white">
+                  Selanjutnya
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </span>
+              </div>
             </div>
 
-            <div className="rounded-xl border border-slate-900/8 bg-white p-4 dark:border-white/8 dark:bg-obs-card lg:col-span-4">
-              <div className="text-xs font-bold text-slate-900 dark:text-obs-text">
-                Filter Status Grid
+            {/* RIGHT: QuestionGrid Replica */}
+            <div className={`flex flex-col gap-3.5 rounded-[18px] border p-4 lg:col-span-4 ${m.card}`}>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className={`text-[11px] font-bold tracking-[0.06em] uppercase ${m.muted}`}>
+                    Navigasi Soal
+                  </span>
+                  <span className={`tabular-nums-mono text-[11.5px] font-bold ${m.title}`}>
+                    {modernAnsweredCount}/20 terjawab
+                  </span>
+                </div>
+
+                {/* 3-Column Interactive Segmented Filter */}
+                <div
+                  className={`grid grid-cols-3 gap-0.5 rounded-[10px] border p-[3px] text-center text-[10.5px] font-semibold ${m.segmentedTrack}`}
+                >
+                  {(
+                    [
+                      { id: 'ALL' as const, label: 'Semua (20)' },
+                      { id: 'UNANSWERED' as const, label: `Kosong (${modernUnansweredCount})` },
+                      { id: 'FLAGGED' as const, label: `Ragu (${modernFlagCount})` },
+                    ] as const
+                  ).map((filterItem) => (
+                    <button
+                      key={filterItem.id}
+                      type="button"
+                      onClick={() => setModernNavFilter(filterItem.id)}
+                      className={`rounded-[7px] py-1 transition-all ${
+                        modernNavFilter === filterItem.id ? m.segmentedActive : m.segmentedIdle
+                      }`}
+                    >
+                      {filterItem.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-                <span className="rounded-md bg-brand px-2 py-1 font-bold text-white">Semua</span>
-                <span className="rounded-md bg-light-elevated px-2 py-1 text-slate-600 dark:bg-obs-elevated dark:text-obs-text-secondary">
-                  Kosong (2)
-                </span>
-                <span className="rounded-md bg-light-elevated px-2 py-1 text-slate-600 dark:bg-obs-elevated dark:text-obs-text-secondary">
-                  Ragu (1)
-                </span>
-              </div>
-              <div className="tabular-nums-mono mt-3 grid grid-cols-5 gap-1.5 text-center text-xs font-bold">
-                {[11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((num) => {
-                  const cls =
-                    num === 18
-                      ? 'bg-brand text-white ring-2 ring-brand/45'
-                      : num === 13
-                        ? 'bg-amber-400 text-slate-950'
-                        : num >= 19
-                          ? 'bg-light-elevated text-slate-500 dark:bg-obs-elevated dark:text-obs-text-muted'
-                          : 'bg-emerald-600 text-white dark:bg-obs-accent';
+
+              {/* Tinted Glass Number Grid (1–20, 4 rows x 5 cols when ALL) */}
+              <div className="tabular-nums-mono grid grid-cols-5 gap-1.5 text-center text-xs font-bold">
+                {modernFilteredNumbers.map((num) => {
+                  const isCurrent = num === 18;
+                  const isFlagged = isModernNumFlagged(num);
+                  const isAnswered = isModernNumAnswered(num);
+
+                  let colorClass = m.tileEmpty;
+                  if (isFlagged) {
+                    colorClass = m.tileFlagged;
+                  } else if (isAnswered) {
+                    colorClass = m.tileAnswered;
+                  }
+
                   return (
-                    <span key={num} className={`rounded-lg py-1.5 ${cls}`}>
+                    <span
+                      key={num}
+                      className={`relative flex h-8 items-center justify-center rounded-[9px] border transition-colors ${colorClass} ${
+                        isCurrent ? `border-brand ring-2 ring-brand ${m.title}` : ''
+                      }`}
+                    >
                       {num}
+                      {isFlagged && isAnswered && (
+                        <span
+                          className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${m.tileAnsweredDot}`}
+                        />
+                      )}
                     </span>
                   );
                 })}
+              </div>
+
+              {/* Legend */}
+              <div
+                className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-2.5 text-[10.5px] ${m.divider} ${m.secondary}`}
+              >
+                <span className="inline-flex items-center gap-1">
+                  <span className={`h-2 w-2 rounded-[2px] ${m.legendAnswered}`} />
+                  Terjawab
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className={`h-2 w-2 rounded-[2px] ${m.legendFlagged}`} />
+                  Ragu-ragu
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className={`h-2 w-2 rounded-[2px] border ${m.legendEmpty}`} />
+                  Kosong
+                </span>
+              </div>
+
+              <div className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-brand text-xs font-semibold text-white">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Selesai &amp; Kumpulkan
               </div>
             </div>
           </div>
@@ -392,152 +933,341 @@ export function InterfaceShowcase() {
     }
 
     if (activeTab === 'dashboard') {
-      const selectedPoint = TREND_POINTS[selectedTrendIdx] ?? TREND_POINTS[TREND_POINTS.length - 1];
+      const points = dashboardDomain === 'CPNS_SKD' ? SKD_TREND_POINTS : UTBK_TREND_POINTS;
+      const selectedPoint = points[selectedTrendIdx] ?? points[points.length - 1];
+      const curvePath = buildPreviewCurve(points);
+      const areaPath = `${curvePath} L ${points[points.length - 1].x} 162 L ${points[0].x} 162 Z`;
+
       return (
         <div className="rounded-xl border border-slate-900/8 bg-light-canvas p-4 dark:border-white/8 dark:bg-obs-canvas sm:p-5">
-          {/* KPI Row */}
+          {/* 4 KPI Cards — Faithful replica of DashboardPageDesktop */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-slate-900/8 bg-white p-3.5 dark:border-white/8 dark:bg-obs-card">
-              <div className="text-xs text-slate-500 dark:text-obs-text-muted">Total Paket Soal</div>
-              <div className="tabular-nums-mono mt-1 text-2xl font-extrabold text-slate-900 dark:text-obs-text">
-                12
+            <div className="flex flex-col gap-2.5 rounded-2xl border border-slate-900/8 bg-white p-3.5 dark:border-white/8 dark:bg-obs-card">
+              <div className="flex items-center justify-between">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#3B5BDB]/10 text-brand dark:bg-[#3B5BDB]/16 dark:text-brand-tint">
+                  <BookOpen className="h-4 w-4" />
+                </span>
+                <span className="rounded-full border border-slate-900/8 bg-light-elevated px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-white/8 dark:bg-obs-elevated dark:text-obs-text-secondary">
+                  Lokal
+                </span>
               </div>
-              <div className="mt-0.5 text-xs font-medium text-emerald-700 dark:text-obs-accent-tint">
-                +4 Demo Siap Pakai
-              </div>
-            </div>
-            <div className="rounded-xl border border-slate-900/8 bg-white p-3.5 dark:border-white/8 dark:bg-obs-card">
-              <div className="text-xs text-slate-500 dark:text-obs-text-muted">Tryout Selesai</div>
-              <div className="tabular-nums-mono mt-1 text-2xl font-extrabold text-slate-900 dark:text-obs-text">
-                18
-              </div>
-              <div className="mt-0.5 text-xs font-medium text-brand dark:text-brand-tint">
-                14 Lulus PG
-              </div>
-            </div>
-            <div className="rounded-xl border border-slate-900/8 bg-white p-3.5 dark:border-white/8 dark:bg-obs-card">
-              <div className="text-xs text-slate-500 dark:text-obs-text-muted">Rata-rata Akurasi</div>
-              <div className="tabular-nums-mono mt-1 text-2xl font-extrabold text-emerald-600 dark:text-obs-accent-tint">
-                82.4%
-              </div>
-              <div className="mt-0.5 text-xs font-medium text-emerald-700 dark:text-obs-accent-tint">
-                ↑ +6.2% bulan ini
+              <div>
+                <div className="tabular-nums-mono text-lg font-extrabold text-slate-900 dark:text-obs-text sm:text-xl">
+                  12 Paket
+                </div>
+                <div className="text-[11px] font-semibold text-slate-600 dark:text-obs-text-secondary">
+                  Bank Soal Tersedia
+                </div>
+                <div className="text-[10.5px] text-slate-400 dark:text-obs-text-muted">
+                  420 butir soal siap latih
+                </div>
               </div>
             </div>
-            <div className="rounded-xl border border-slate-900/8 bg-white p-3.5 dark:border-white/8 dark:bg-obs-card">
-              <div className="text-xs text-slate-500 dark:text-obs-text-muted">Rata-rata / Soal</div>
-              <div className="tabular-nums-mono mt-1 text-2xl font-extrabold text-slate-900 dark:text-obs-text">
-                46d
+
+            <div className="flex flex-col gap-2.5 rounded-2xl border border-slate-900/8 bg-white p-3.5 dark:border-white/8 dark:bg-obs-card">
+              <div className="flex items-center justify-between">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/11 text-emerald-600 dark:bg-[#10B981]/14 dark:text-obs-accent-tint">
+                  <Award className="h-4 w-4" />
+                </span>
+                <span className="rounded-full bg-emerald-500/14 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-obs-accent-tint">
+                  +4 minggu ini
+                </span>
               </div>
-              <div className="mt-0.5 text-xs text-slate-500 dark:text-obs-text-muted">
-                Target ideal &lt; 54d
+              <div>
+                <div className="tabular-nums-mono text-lg font-extrabold text-slate-900 dark:text-obs-text sm:text-xl">
+                  18 Sesi
+                </div>
+                <div className="text-[11px] font-semibold text-slate-600 dark:text-obs-text-secondary">
+                  Simulasi Selesai
+                </div>
+                <div className="text-[10.5px] text-slate-400 dark:text-obs-text-muted">
+                  14 sesi lulus passing grade
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2.5 rounded-2xl border border-slate-900/8 bg-white p-3.5 dark:border-white/8 dark:bg-obs-card">
+              <div className="flex items-center justify-between">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:bg-violet-400/14 dark:text-violet-300">
+                  <TrendingUp className="h-4 w-4" />
+                </span>
+                <span className="rounded-full bg-emerald-500/14 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-obs-accent-tint">
+                  Baik
+                </span>
+              </div>
+              <div>
+                <div className="tabular-nums-mono text-lg font-extrabold text-slate-900 dark:text-obs-text sm:text-xl">
+                  78%
+                </div>
+                <div className="text-[11px] font-semibold text-slate-600 dark:text-obs-text-secondary">
+                  Rata-rata Capaian
+                </div>
+                <div className="text-[10.5px] text-slate-400 dark:text-obs-text-muted">
+                  Skor tertinggi: 426 / 550
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2.5 rounded-2xl border border-slate-900/8 bg-white p-3.5 dark:border-white/8 dark:bg-obs-card">
+              <div className="flex items-center justify-between">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/11 text-amber-600 dark:bg-[#F59E0B]/14 dark:text-obs-amber">
+                  <Timer className="h-4 w-4" />
+                </span>
+                <span className="rounded-full bg-emerald-500/14 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-obs-accent-tint">
+                  Optimal
+                </span>
+              </div>
+              <div>
+                <div className="tabular-nums-mono text-lg font-extrabold text-slate-900 dark:text-obs-text sm:text-xl">
+                  46 dtk
+                </div>
+                <div className="text-[11px] font-semibold text-slate-600 dark:text-obs-text-secondary">
+                  Kecepatan Jawab
+                </div>
+                <div className="text-[10.5px] text-slate-400 dark:text-obs-text-muted">
+                  Target ideal CAT: &lt; 54 dtk/soal
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Interactive Score Trend SVG Chart */}
-          <div className="mt-4 rounded-xl border border-slate-900/8 bg-white p-4 dark:border-white/8 dark:bg-obs-card">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div className="text-sm font-bold text-slate-900 dark:text-obs-text">
-                  Grafik Tren Perkembangan Nilai
+          {/* Upgraded ScoreTrendChart Replica with Domain Filter + Subtest Tabs + PG Line */}
+          <div className="mt-4 overflow-hidden rounded-2xl border border-slate-900/8 bg-white dark:border-white/8 dark:bg-obs-card">
+            <div className="space-y-2.5 border-b border-slate-900/6 px-4 py-3.5 dark:border-white/6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-bold text-slate-900 dark:text-obs-text">
+                    Tren Perkembangan Nilai
+                  </span>
+                  <span className="tabular-nums-mono rounded-full bg-emerald-500/14 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-obs-accent-tint">
+                    {dashboardDomain === 'CPNS_SKD' ? '+54 poin' : '+150 poin'}
+                  </span>
                 </div>
-                <div className="text-xs text-slate-500 dark:text-obs-text-muted">
-                  6 Simulasi CPNS SKD Terakhir • Pilih titik:{' '}
-                  <strong className="tabular-nums-mono text-brand dark:text-brand-tint">
-                    {selectedPoint.label} = {selectedPoint.score} poin
-                  </strong>
+
+                {/* Interactive Exam Domain Filter */}
+                <div className="inline-flex flex-wrap items-center gap-1">
+                  {(
+                    [
+                      { id: 'CPNS_SKD' as const, label: 'CPNS SKD' },
+                      { id: 'UTBK' as const, label: 'UTBK-SNBT' },
+                    ] as const
+                  ).map((d) => {
+                    const active = dashboardDomain === d.id;
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => {
+                          setDashboardDomain(d.id);
+                          setSelectedTrendIdx(points.length - 1);
+                        }}
+                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                          active
+                            ? 'border-brand/30 bg-brand/12 text-brand dark:border-brand/40 dark:bg-brand/20 dark:text-brand-tint'
+                            : 'border-slate-900/8 bg-white text-slate-600 hover:bg-light-elevated dark:border-white/8 dark:bg-obs-elevated/60 dark:text-obs-text-secondary'
+                        }`}
+                      >
+                        {d.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-              <span className="rounded-full bg-emerald-500/14 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-obs-accent-tint">
-                Tren Naik +54 Poin
-              </span>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-0.5 rounded-[9px] border border-slate-900/6 bg-light-elevated p-[3px] text-[11px] font-semibold dark:border-white/6 dark:bg-obs-elevated">
+                  <span className="rounded-[6px] bg-white px-2.5 py-0.5 text-slate-900 shadow-xs dark:bg-obs-card dark:text-obs-text">
+                    Total
+                  </span>
+                  {(dashboardDomain === 'CPNS_SKD'
+                    ? ['TWK', 'TIU', 'TKP']
+                    : ['PU', 'PK', 'LBI', 'PM']
+                  ).map((sub) => (
+                    <span
+                      key={sub}
+                      className="px-2 py-0.5 text-slate-500 dark:text-obs-text-secondary"
+                    >
+                      {sub}
+                    </span>
+                  ))}
+                </div>
+
+                {dashboardDomain === 'CPNS_SKD' && (
+                  <span className="tabular-nums-mono inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-obs-accent-tint">
+                    <span className="h-[2px] w-3.5 border-t-2 border-dashed border-emerald-500 dark:border-obs-accent" />
+                    Ambang batas PG 311
+                  </span>
+                )}
+              </div>
             </div>
 
-            <svg
-              viewBox="0 0 600 155"
-              className="h-36 w-full overflow-visible"
-              role="img"
-              aria-label="Grafik tren skor 6 tryout terakhir dari 372 ke 426"
-            >
-              <defs>
-                <linearGradient id="landingTrendGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#3B5BDB" stopOpacity="0.34" />
-                  <stop offset="100%" stopColor="#3B5BDB" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-              {/* Passing grade reference line */}
-              <line
-                x1="20"
-                y1="95"
-                x2="580"
-                y2="95"
-                stroke="#10B981"
-                strokeWidth="1.5"
-                strokeDasharray="5 5"
-                opacity="0.6"
-              />
-              <text x="578" y="88" textAnchor="end" fill="#10B981" fontSize="12" fontWeight="600">
-                PG 311
-              </text>
-              {/* Area & Polyline */}
-              <path
-                d="M 36 112 L 142 98 L 248 82 L 354 68 L 460 52 L 564 30 L 564 134 L 36 134 Z"
-                fill="url(#landingTrendGrad)"
-              />
-              <path
-                d="M 36 112 L 142 98 L 248 82 L 354 68 L 460 52 L 564 30"
-                fill="none"
-                stroke="#3B5BDB"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              {/* Interactive Nodes */}
-              {TREND_POINTS.map((pt, idx) => {
-                const isSelected = idx === selectedTrendIdx;
-                return (
-                  <g
-                    key={pt.label}
-                    onClick={() => setSelectedTrendIdx(idx)}
-                    onMouseEnter={() => setSelectedTrendIdx(idx)}
-                    className="cursor-pointer"
-                  >
-                    <circle cx={pt.x} cy={pt.y} r="14" fill="transparent" />
-                    <circle
-                      cx={pt.x}
-                      cy={pt.y}
-                      r={isSelected ? 6 : 4.5}
-                      fill={isSelected ? '#10B981' : '#3B5BDB'}
-                      stroke={isSelected ? '#FFFFFF' : 'none'}
-                      strokeWidth={isSelected ? 2 : 0}
+            <div className="p-4">
+              <svg
+                viewBox="0 0 620 192"
+                className="h-44 w-full select-none"
+                role="img"
+                aria-label="Grafik tren perkembangan nilai 6 tryout terakhir"
+              >
+                <defs>
+                  <linearGradient id="landingTrendGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#3B5BDB" stopOpacity="0.24" />
+                    <stop offset="100%" stopColor="#3B5BDB" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+
+                {/* Horizontal Grid Lines (0% - 100%) */}
+                {[
+                  { label: '100%', y: 22 },
+                  { label: '75%', y: 57 },
+                  { label: '50%', y: 92 },
+                  { label: '25%', y: 127 },
+                  { label: '0%', y: 162 },
+                ].map((row) => (
+                  <g key={row.label}>
+                    <line
+                      x1="40"
+                      x2="600"
+                      y1={row.y}
+                      y2={row.y}
+                      className="stroke-slate-900/8 dark:stroke-white/8"
+                      strokeDasharray={row.label === '0%' ? undefined : '4 4'}
+                      strokeWidth="1"
                     />
-                    {isSelected && (
-                      <text
-                        x={pt.x}
-                        y={pt.y - 12}
-                        textAnchor="middle"
-                        fill="#10B981"
-                        fontSize="12"
-                        fontWeight="700"
-                      >
-                        {pt.score}
-                      </text>
-                    )}
                     <text
-                      x={pt.x}
-                      y="148"
-                      textAnchor="middle"
-                      fill="#94A3B8"
-                      fontSize="12"
-                      fontWeight={isSelected ? '700' : '500'}
+                      x="32"
+                      y={row.y + 3.5}
+                      textAnchor="end"
+                      className="fill-slate-400 font-mono text-[10px] dark:fill-obs-text-muted"
                     >
-                      {pt.label}
+                      {row.label}
                     </text>
                   </g>
-                );
-              })}
-            </svg>
+                ))}
+
+                {/* Passing Grade Reference Line (CPNS SKD: 311/550 ≈ 57%) */}
+                {dashboardDomain === 'CPNS_SKD' && (
+                  <g>
+                    <line
+                      x1="40"
+                      x2="600"
+                      y1="82"
+                      y2="82"
+                      stroke="#10B981"
+                      strokeWidth="1.5"
+                      strokeDasharray="5 5"
+                      opacity="0.75"
+                    />
+                    <text
+                      x="600"
+                      y="76"
+                      textAnchor="end"
+                      className="fill-emerald-600 font-mono text-[10.5px] font-bold dark:fill-obs-accent-tint"
+                    >
+                      PG 311
+                    </text>
+                  </g>
+                )}
+
+                {/* Area & Smooth Bezier Line */}
+                <path d={areaPath} fill="url(#landingTrendGrad)" />
+                <path
+                  d={curvePath}
+                  fill="none"
+                  stroke="#3B5BDB"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+
+                {/* Interactive Nodes */}
+                {points.map((pt, idx) => {
+                  const isSelected = idx === selectedTrendIdx;
+                  return (
+                    <g
+                      key={pt.label}
+                      onClick={() => setSelectedTrendIdx(idx)}
+                      onMouseEnter={() => setSelectedTrendIdx(idx)}
+                      className="cursor-pointer"
+                    >
+                      <circle cx={pt.x} cy={pt.y} r="15" fill="transparent" />
+                      {isSelected && (
+                        <circle
+                          cx={pt.x}
+                          cy={pt.y}
+                          r="9"
+                          className={
+                            pt.passed
+                              ? 'fill-emerald-500/20 dark:fill-obs-accent/25'
+                              : 'fill-[#3B5BDB]/20'
+                          }
+                        />
+                      )}
+                      <circle
+                        cx={pt.x}
+                        cy={pt.y}
+                        r={isSelected ? 5.5 : 4}
+                        strokeWidth="2.5"
+                        className={
+                          isSelected
+                            ? pt.passed
+                              ? 'fill-emerald-500 stroke-white dark:fill-obs-accent dark:stroke-obs-card'
+                              : 'fill-brand stroke-white dark:stroke-obs-card'
+                            : 'fill-white stroke-brand dark:fill-obs-card'
+                        }
+                      />
+                      {isSelected && (
+                        <text
+                          x={pt.x}
+                          y={pt.y - 12}
+                          textAnchor="middle"
+                          className={
+                            pt.passed
+                              ? 'fill-emerald-600 font-mono text-[11px] font-bold dark:fill-obs-accent-tint'
+                              : 'fill-brand font-mono text-[11px] font-bold dark:fill-brand-tint'
+                          }
+                        >
+                          {pt.score}
+                        </text>
+                      )}
+                      <text
+                        x={pt.x}
+                        y="182"
+                        textAnchor="middle"
+                        className={
+                          isSelected
+                            ? 'fill-slate-900 font-mono text-[10.5px] font-bold dark:fill-obs-text'
+                            : 'fill-slate-400 font-mono text-[10.5px] dark:fill-obs-text-muted'
+                        }
+                      >
+                        {pt.label}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+
+              {/* Bottom Active Readout Footer (matching real ScoreTrendChart) */}
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-900/6 pt-3 text-xs dark:border-white/6">
+                <div className="min-w-0 truncate text-slate-500 dark:text-obs-text-secondary">
+                  <span className="tabular-nums-mono font-bold text-slate-700 dark:text-obs-text">
+                    {selectedPoint.label}
+                  </span>
+                  <span className="mx-1.5">·</span>
+                  <span>{selectedPoint.date}</span>
+                  <span className="mx-1.5">·</span>
+                  <strong className="font-semibold text-slate-900 dark:text-obs-text">
+                    {selectedPoint.title}
+                  </strong>
+                  <span className="tabular-nums-mono ml-1.5 font-bold text-brand dark:text-brand-tint">
+                    {selectedPoint.score}/{selectedPoint.max} ({selectedPoint.pct}%)
+                  </span>
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-brand dark:text-brand-tint">
+                  Lihat Detail Analisis
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       );
@@ -741,6 +1471,55 @@ export function InterfaceShowcase() {
                 </span>
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* 3 Capability Highlights inside Bank Soal & Import ZIP tab */}
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          <div className="rounded-xl border border-slate-900/8 bg-white p-4 dark:border-white/8 dark:bg-obs-card">
+            <div className="text-[11px] font-bold tracking-wide text-brand uppercase dark:text-brand-tint">
+              Bank Soal Fleksibel
+            </div>
+            <h3 className="mt-1.5 text-sm font-extrabold text-slate-900 dark:text-obs-text">
+              Import Excel, CSV, JSON &amp; ZIP
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-obs-text-secondary">
+              Unduh template siap pakai, unggah soal massal beserta folder gambar lokal dalam 1
+              arsip ZIP, lengkap dengan validasi baris demi baris.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-slate-900/8 bg-white p-4 dark:border-white/8 dark:bg-obs-card">
+            <div className="text-[11px] font-bold tracking-wide text-violet-600 uppercase dark:text-violet-400">
+              Editor Soal Lengkap
+            </div>
+            <h3 className="mt-1.5 text-sm font-extrabold text-slate-900 dark:text-obs-text">
+              Rumus LaTeX &amp; Paste Gambar
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-obs-text-secondary">
+              Tulis rumus matematika offline dengan sintaks{' '}
+              <code className="tabular-nums-mono rounded bg-light-elevated px-1 py-0.5 dark:bg-obs-elevated">
+                $...$
+              </code>{' '}
+              (KaTeX) dan tempel gambar langsung lewat{' '}
+              <code className="tabular-nums-mono rounded bg-light-elevated px-1 py-0.5 dark:bg-obs-elevated">
+                Ctrl+V
+              </code>{' '}
+              dengan kompresi otomatis.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-slate-900/8 bg-white p-4 dark:border-white/8 dark:bg-obs-card">
+            <div className="text-[11px] font-bold tracking-wide text-amber-700 uppercase dark:text-amber-300">
+              Analitik Mendalam
+            </div>
+            <h3 className="mt-1.5 text-sm font-extrabold text-slate-900 dark:text-obs-text">
+              Stopwatch &amp; Latihan Custom
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-obs-text-secondary">
+              Lacak durasi per soal (tercepat &amp; terlama), racik latihan custom per kategori,
+              acak urutan soal/opsi, dan review pembahasan kapan saja.
+            </p>
           </div>
         </div>
       </div>

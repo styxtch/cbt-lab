@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { detectExamDomain, type ExamDomain } from '../../constants/examCatalog';
 import { db } from '../../db/database';
 import type { ExamPackage, ExamSession } from '../../db/types';
 import { sessionRepo } from '../../repositories/sessionRepo';
@@ -10,6 +11,26 @@ import { usePreferencesStore } from '../../stores/usePreferencesStore';
 import { toast } from '../../stores/useToastStore';
 import { confirmResumeSession, type ResumeExamRouteState } from '../../utils/confirmResumeSession';
 import { isDemoPackage, sortPackages } from '../../utils/sortPackages';
+
+const DOMAIN_ORDER: ExamDomain[] = ['CPNS_SKD', 'CPNS_SKB', 'UTBK', 'TES_IQ', 'OTHER'];
+
+const DOMAIN_LABELS: Record<ExamDomain, string> = {
+  CPNS_SKD: 'CPNS SKD',
+  CPNS_SKB: 'CPNS SKB',
+  UTBK: 'UTBK-SNBT',
+  TES_IQ: 'Tes IQ',
+  OTHER: 'Lainnya',
+};
+
+export interface DomainBestRecord {
+  domain: ExamDomain;
+  domainLabel: string;
+  session: ExamSession;
+  score: number;
+  maxScore: number;
+  percent: number;
+  attemptCount: number;
+}
 
 export interface DashboardState {
   loading: boolean;
@@ -25,6 +46,7 @@ export interface DashboardState {
   passedCount: number;
   avgPercent: number | null;
   bestSession: ExamSession | null;
+  bestByDomain: DomainBestRecord[];
   avgSecPerQuestion: number | null;
   sessionsThisWeek: number;
   isBrandNew: boolean;
@@ -136,6 +158,47 @@ export function useDashboardState(): DashboardState {
         }, submittedSessions[0])
       : null;
 
+  const bestByDomain: DomainBestRecord[] = (() => {
+    if (submittedSessions.length === 0) return [];
+    const grouped = new Map<ExamDomain, ExamSession[]>();
+    for (const s of submittedSessions) {
+      const domain = detectExamDomain(s.examGroupId, s.title);
+      const list = grouped.get(domain);
+      if (list) list.push(s);
+      else grouped.set(domain, [s]);
+    }
+    const records: DomainBestRecord[] = [];
+    for (const domain of DOMAIN_ORDER) {
+      const list = grouped.get(domain);
+      if (!list || list.length === 0) continue;
+      const best = list.reduce((acc, cur) => {
+        const accScore = acc.totalScore ?? 0;
+        const curScore = cur.totalScore ?? 0;
+        const accPct = acc.maxPossibleScore > 0 ? accScore / acc.maxPossibleScore : 0;
+        const curPct = cur.maxPossibleScore > 0 ? curScore / cur.maxPossibleScore : 0;
+        if (cur.maxPossibleScore === acc.maxPossibleScore) {
+          if (curScore !== accScore) return curScore > accScore ? cur : acc;
+        } else if (curPct !== accPct) {
+          return curPct > accPct ? cur : acc;
+        }
+        return (cur.submittedAt ?? cur.startedAt) > (acc.submittedAt ?? acc.startedAt) ? cur : acc;
+      }, list[0]);
+      const score = best.totalScore ?? 0;
+      const maxScore = Math.max(1, best.maxPossibleScore);
+      const percent = Math.max(0, Math.min(100, Math.round((score / maxScore) * 100)));
+      records.push({
+        domain,
+        domainLabel: DOMAIN_LABELS[domain],
+        session: best,
+        score,
+        maxScore: best.maxPossibleScore,
+        percent,
+        attemptCount: list.length,
+      });
+    }
+    return records;
+  })();
+
   const avgSecPerQuestion = (() => {
     if (submittedSessions.length === 0) return null;
     let totalElapsed = 0;
@@ -176,6 +239,7 @@ export function useDashboardState(): DashboardState {
     passedCount,
     avgPercent,
     bestSession,
+    bestByDomain,
     avgSecPerQuestion,
     sessionsThisWeek,
     isBrandNew,

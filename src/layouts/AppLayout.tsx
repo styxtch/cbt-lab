@@ -186,12 +186,23 @@ export function AppLayout() {
       <div className="flex min-h-screen min-w-0 flex-col overflow-x-clip lg:pl-[268px]">
         {/* Borderless Glass Topbar */}
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-[#F5F7FB]/72 px-4 backdrop-blur-md dark:bg-obs-canvas/65 lg:h-[68px] lg:px-7">
-          {/* Mobile Brand */}
-          <Link to="/" title="Lihat halaman depan CBT Lab" className="flex items-center gap-2.5 lg:hidden">
+          {/* Mobile Brand Icon (Left) */}
+          <Link
+            to="/"
+            title="Lihat halaman depan CBT Lab"
+            aria-label="CBT Lab"
+            className="relative z-10 flex items-center lg:hidden"
+          >
             <BrandLogo className="h-8 w-8 btn-primary-shadow rounded-[9px]" />
-            <span className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-obs-text">
-              CBT Lab
-            </span>
+          </Link>
+
+          {/* Mobile Brand Title (Centered) */}
+          <Link
+            to="/"
+            title="Lihat halaman depan CBT Lab"
+            className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-obs-text lg:hidden"
+          >
+            CBT Lab
           </Link>
 
           {/* Desktop Floating Breadcrumb Pill */}
@@ -203,7 +214,7 @@ export function AppLayout() {
             <span className="text-slate-900 dark:text-obs-text">{sectionTitle}</span>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="relative z-10 flex items-center gap-2.5">
             {/* Contextual Offline Indicator — ONLY shown when offline */}
             {!isOnline && (
               <span

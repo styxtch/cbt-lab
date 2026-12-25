@@ -118,7 +118,7 @@ export function BknCatExamView({
   }, [draftOption, activeQuestion]);
 
   const handleSaveAndContinue = useCallback(async () => {
-    if (!activeQuestion || isPaused || submitting || savingDraft) return;
+    if (!activeQuestion || interactionLocked || submitting || savingDraft) return;
     if (!draftOption) {
       toast.warning(
         'Pilih jawaban terlebih dahulu',
@@ -145,7 +145,7 @@ export function BknCatExamView({
     }
   }, [
     activeQuestion,
-    isPaused,
+    interactionLocked,
     submitting,
     savingDraft,
     draftOption,
@@ -156,12 +156,12 @@ export function BknCatExamView({
   ]);
 
   const handleSkip = useCallback(() => {
-    if (!activeQuestion || isPaused || submitting) return;
+    if (!activeQuestion || interactionLocked || submitting) return;
     // Autentik BKN: Lewatkan membuang pilihan sementara yang belum disimpan
     setDraftOption(activeQuestion.selectedOptionLabel);
     const nextIndex = currentIndex < questions.length - 1 ? currentIndex + 1 : 0;
     onGoToIndex(nextIndex);
-  }, [activeQuestion, isPaused, submitting, currentIndex, questions.length, onGoToIndex]);
+  }, [activeQuestion, interactionLocked, submitting, currentIndex, questions.length, onGoToIndex]);
 
   const handleSelectNavIndex = useCallback(
     (idx: number) => {
@@ -169,7 +169,7 @@ export function BknCatExamView({
       onGoToIndex(idx);
       setDrawerOpen(false);
     },
-    [isPaused, submitting, onGoToIndex]
+    [interactionLocked, submitting, onGoToIndex]
   );
 
   // Keyboard shortcuts khusus mode CAT BKN:

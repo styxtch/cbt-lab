@@ -1,8 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight,
-  Check,
   Clock,
   Download,
   FileUp,
@@ -20,6 +18,7 @@ import { BrandLogo } from '../../components/ui/BrandLogo';
 import { formatCountdown } from '../../utils/formatTime';
 import type { LandingState } from './useLandingState';
 import { LandingFaqSection } from './components/LandingFaqSection';
+import { LocalPrivacyInspector } from './components/LocalPrivacyInspector';
 import { MobileMiniExam } from './components/MobileMiniExam';
 
 interface LandingPageMobileProps {
@@ -86,13 +85,6 @@ const WORKFLOW_STEPS = [
   },
 ] as const;
 
-const PRIVACY_POINTS = [
-  'Tanpa daftar akun',
-  'Jalan 100% offline',
-  'Backup & restore JSON',
-  'Ekspor paket soal',
-] as const;
-
 export function LandingPageMobile({ state }: LandingPageMobileProps) {
   const {
     theme,
@@ -129,15 +121,19 @@ export function LandingPageMobile({ state }: LandingPageMobileProps) {
     >
       {/* Compact Sticky Topbar */}
       <header className="sticky top-0 z-40 border-b border-slate-900/8 bg-[#F5F7FB]/94 backdrop-blur-sm dark:border-white/8 dark:bg-obs-canvas/92">
-        <div className="flex h-14 items-center justify-between gap-2 px-4">
-          <a href="#top" className="flex items-center gap-2.5">
+        <div className="relative flex h-14 items-center justify-between gap-2 px-4">
+          <a href="#top" aria-label="CBT Lab" className="relative z-10 flex items-center">
             <BrandLogo className="h-8 w-8 btn-primary-shadow rounded-[10px]" />
-            <span className="text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-obs-text">
-              CBT Lab
-            </span>
           </a>
 
-          <div className="flex items-center gap-2">
+          <a
+            href="#top"
+            className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-obs-text"
+          >
+            CBT Lab
+          </a>
+
+          <div className="relative z-10 flex items-center gap-2">
             {!isOnline && (
               <span
                 title="Mode Offline aktif — aplikasi tetap berjalan dari penyimpanan lokal."
@@ -203,17 +199,27 @@ export function LandingPageMobile({ state }: LandingPageMobileProps) {
           </div>
         )}
 
-        {/* HERO — Designed to fit cleanly above the fold */}
-        <section className="pt-6 pb-7">
+        {/* SLIM INTERACTIVE MINI EXAM — Lead above the fold on mobile */}
+        <section className="pt-4 pb-5">
+          <MobileMiniExam />
+        </section>
+
+        {/* HERO — Value proposition & primary CTAs */}
+        <section className="pt-3 pb-7">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-brand/25 bg-brand/10 px-3 py-1 text-[11.5px] font-bold text-brand dark:border-brand/35 dark:bg-brand/15 dark:text-brand-tint">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-obs-accent" />
             100% Offline PWA • Tanpa Login
           </div>
 
-          <h1 className="mt-3.5 text-[28px] font-bold leading-[1.15] tracking-tight text-slate-900 dark:text-obs-text">
+          <h1 className="mt-3.5 font-sans text-[28px] font-light leading-[1.18] tracking-tight text-slate-900 dark:text-obs-text">
             Latihan{' '}
-            <span className="font-extrabold text-brand dark:text-brand-tint">CBT &amp; CAT</span>{' '}
-            <span className="font-editorial text-[1.06em]">Realistis</span> di Perangkatmu
+            <span className="font-mono font-extrabold">Ujian</span>{' '}
+            CBT &amp; CAT{' '}
+            <span className="font-serif text-[1.06em] font-medium italic tracking-[-0.015em]">
+              Realistis
+            </span>{' '}
+            Langsung di{' '}
+            <span className="font-mono font-extrabold">Browser</span>
           </h1>
 
           <p className="mt-2.5 text-[13.5px] leading-relaxed text-slate-600 dark:text-obs-text-secondary">
@@ -281,25 +287,6 @@ export function LandingPageMobile({ state }: LandingPageMobileProps) {
               </div>
             </div>
           </div>
-        </section>
-
-        {/* SLIM INTERACTIVE MINI EXAM */}
-        <section className="py-5">
-          <div className="mb-3 flex items-baseline justify-between gap-2">
-            <div>
-              <div className="text-[10.5px] font-bold tracking-widest text-brand uppercase dark:text-brand-tint">
-                Coba Langsung
-              </div>
-              <h2 className="mt-0.5 text-lg font-bold tracking-tight text-slate-900 dark:text-obs-text">
-                Uji Coba 1 Soal Interaktif
-              </h2>
-            </div>
-            <span className="text-[11px] font-medium text-slate-400 dark:text-obs-text-muted">
-              KaTeX Offline
-            </span>
-          </div>
-
-          <MobileMiniExam />
         </section>
 
         {/* HORIZONTAL SWIPEABLE FEATURE CAROUSEL */}
@@ -410,46 +397,12 @@ export function LandingPageMobile({ state }: LandingPageMobileProps) {
         {/* COMPACT FAQ ACCORDION */}
         <LandingFaqSection compact />
 
-        {/* COMPACT PRIVACY & CLOSING CTA */}
-        <section id="privasi" className="pt-5 pb-2">
-          <div className="surface-card rounded-2xl border border-slate-900/8 bg-white p-5 dark:border-white/8 dark:bg-obs-card">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/14 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-obs-accent-tint">
-              Privasi Lokal • Offline-First
-            </div>
-            <h2 className="mt-2.5 text-lg font-bold leading-snug tracking-tight text-slate-900 dark:text-obs-text">
-              Data Soal &amp; Hasil Ujianmu{' '}
-              <span className="font-editorial text-[1.06em] text-emerald-600 dark:text-obs-accent-tint">
-                Sepenuhnya Milikmu
-              </span>
-            </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-obs-text-secondary">
-              Berjalan lokal di browser dengan IndexedDB &amp; Service Worker tanpa pelacakan
-              server.
-            </p>
-
-            <div className="mt-3.5 grid grid-cols-2 gap-2 text-xs">
-              {PRIVACY_POINTS.map((point) => (
-                <div
-                  key={point}
-                  className="flex items-center gap-1.5 font-medium text-slate-800 dark:text-obs-text"
-                >
-                  <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-obs-accent-tint" />
-                  <span>{point}</span>
-                </div>
-              ))}
-            </div>
-
-            <Button
-              size="lg"
-              variant="primary"
-              onClick={goToDashboard}
-              className="mt-5 h-11 w-full rounded-xl text-sm"
-            >
-              <span>{isReturningUser ? 'Lanjut ke Dashboard' : 'Buka Dashboard Sekarang'}</span>
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </section>
+        {/* COMPACT PRIVACY BROWSER INSPECTOR & CLOSING CTA */}
+        <LocalPrivacyInspector
+          compact
+          isReturningUser={isReturningUser}
+          onGoToDashboard={goToDashboard}
+        />
       </main>
 
       {/* Minimal Footer */}

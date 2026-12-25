@@ -225,19 +225,30 @@ export function ExamSetupMobileLobby({
                 key={pkg.id}
                 type="button"
                 onClick={() => onSelectPackage(pkg.id)}
-                className={`surface-card flex w-full items-center gap-3 rounded-2xl border-[1.5px] p-3.5 text-left transition-all active:scale-[0.99] ${
+                className={`surface-card relative flex w-full items-center gap-3 overflow-hidden rounded-2xl border-[1.5px] p-3.5 text-left transition-all active:scale-[0.99] ${
                   isActiveTarget
                     ? 'border-brand bg-[#3B5BDB]/8 dark:border-brand dark:bg-[#3B5BDB]/14'
                     : 'border-slate-900/8 bg-white dark:border-white/8 dark:bg-obs-card'
                 }`}
               >
                 <div
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${visual.iconBg}`}
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] ${
+                    isDemo ? 'bg-amber-500/60 dark:bg-obs-amber/65' : 'bg-brand/55'
+                  }`}
+                />
+                <div
+                  aria-hidden="true"
+                  className="card-motif-blueprint pointer-events-none absolute inset-0"
+                />
+
+                <div
+                  className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${visual.iconBg}`}
                 >
                   <DomainIcon className="h-5 w-5" />
                 </div>
 
-                <div className="min-w-0 flex-1">
+                <div className="relative z-10 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1">
                     <Badge variant="primary" className="px-1.5 py-0 text-[10px]">
                       {groupName}
@@ -270,7 +281,7 @@ export function ExamSetupMobileLobby({
                   </div>
                 </div>
 
-                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 dark:text-obs-text-muted" />
+                <ChevronRight className="relative z-10 h-4 w-4 shrink-0 text-slate-400 dark:text-obs-text-muted" />
               </button>
             );
           })}

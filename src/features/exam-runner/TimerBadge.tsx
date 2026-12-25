@@ -18,7 +18,7 @@ export function TimerBadge({ remainingSeconds }: TimerBadgeProps) {
   return (
     <div
       aria-label={`Sisa waktu ${formatCountdown(remainingSeconds)}`}
-      className={`tabular-nums-mono inline-flex h-[38px] items-center gap-2 rounded-full border px-3.5 text-sm font-bold ${styleClass}`}
+      className={`tabular-nums-mono inline-flex h-[38px] items-center gap-2 rounded-[11px] border px-3.5 text-sm font-bold ${styleClass}`}
     >
       <Clock className="h-3.5 w-3.5 shrink-0 opacity-75" />
       <span>{formatCountdown(remainingSeconds)}</span>

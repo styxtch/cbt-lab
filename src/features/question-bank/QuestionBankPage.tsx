@@ -369,8 +369,22 @@ export function QuestionBankPage() {
               const hasPassingGrade = pkg.categoryRules.some((r) => r.passingGrade !== null);
               const isDemo = isDemoPackage(pkg);
               return (
-                <Card key={pkg.id} interactive className="flex min-w-0 flex-col justify-between">
-                  <CardContent className="flex h-full flex-col justify-between space-y-4 p-5">
+                <Card
+                  key={pkg.id}
+                  interactive
+                  className="relative flex min-w-0 flex-col justify-between overflow-hidden"
+                >
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] ${
+                      isDemo ? 'bg-amber-500/60 dark:bg-obs-amber/65' : 'bg-brand/55'
+                    }`}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="card-motif-blueprint pointer-events-none absolute inset-0"
+                  />
+                  <CardContent className="relative z-10 flex h-full flex-col justify-between space-y-4 p-5">
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">

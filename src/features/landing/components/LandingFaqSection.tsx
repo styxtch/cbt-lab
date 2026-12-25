@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Reveal } from './Reveal';
 
 interface FaqItem {
@@ -65,7 +65,7 @@ export function LandingFaqSection({ compact = false }: LandingFaqSectionProps) {
   };
 
   const accordionList = (
-    <div className="surface-card overflow-hidden rounded-2xl border border-slate-900/8 bg-white divide-y divide-slate-900/8 dark:border-white/8 dark:bg-obs-card dark:divide-white/8">
+    <div className="divide-y divide-slate-900/10 border-y border-slate-900/10 dark:divide-white/10 dark:border-white/10">
       {FAQ_ITEMS.map((item) => {
         const isOpen = openId === item.id;
         return (
@@ -74,24 +74,30 @@ export function LandingFaqSection({ compact = false }: LandingFaqSectionProps) {
               type="button"
               aria-expanded={isOpen}
               onClick={() => toggleItem(item.id)}
-              className={`flex w-full items-center justify-between gap-3 text-left transition-colors ${
-                compact
-                  ? 'px-4 py-3.5 active:bg-light-elevated/60 dark:active:bg-obs-elevated/60'
-                  : 'px-5 py-4 hover:bg-light-elevated/55 dark:hover:bg-obs-elevated/45'
+              className={`group flex w-full items-center justify-between gap-4 text-left transition-colors ${
+                compact ? 'py-3.5' : 'py-5'
               }`}
             >
               <span
-                className={`font-bold leading-snug text-slate-900 dark:text-obs-text ${
-                  compact ? 'text-[13px]' : 'text-sm sm:text-[15px]'
+                className={`font-bold leading-snug transition-colors ${
+                  compact ? 'text-[13.5px]' : 'text-sm sm:text-[15.5px]'
+                } ${
+                  isOpen
+                    ? 'text-brand dark:text-brand-tint'
+                    : 'text-slate-900 group-hover:text-brand dark:text-obs-text dark:group-hover:text-brand-tint'
                 }`}
               >
                 {item.question}
               </span>
-              <ChevronDown
-                className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 dark:text-obs-text-muted ${
-                  isOpen ? 'rotate-180 text-brand dark:text-brand-tint' : ''
+              <span
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${
+                  isOpen
+                    ? 'rotate-45 text-brand dark:text-brand-tint'
+                    : 'text-slate-400 group-hover:text-slate-700 dark:text-obs-text-muted dark:group-hover:text-obs-text'
                 }`}
-              />
+              >
+                <Plus className="h-4 w-4" />
+              </span>
             </button>
 
             <div
@@ -102,7 +108,7 @@ export function LandingFaqSection({ compact = false }: LandingFaqSectionProps) {
               <div className="overflow-hidden">
                 <p
                   className={`leading-relaxed text-slate-600 dark:text-obs-text-secondary ${
-                    compact ? 'px-4 pb-3.5 text-xs' : 'px-5 pb-4 text-xs sm:text-sm'
+                    compact ? 'pb-4 text-xs' : 'pb-5 pr-8 text-xs sm:text-sm'
                   }`}
                 >
                   {item.answer}
@@ -117,13 +123,16 @@ export function LandingFaqSection({ compact = false }: LandingFaqSectionProps) {
 
   if (compact) {
     return (
-      <section id="faq" className="py-5">
-        <div className="mb-3">
+      <section id="faq" className="py-6">
+        <div className="mb-3.5">
           <div className="text-[10.5px] font-bold tracking-widest text-brand uppercase dark:text-brand-tint">
             FAQ
           </div>
-          <h2 className="mt-0.5 text-lg font-bold tracking-tight text-slate-900 dark:text-obs-text">
-            Pertanyaan yang Sering Ditanyakan
+          <h2 className="mt-0.5 text-lg font-extrabold tracking-tight text-slate-900 dark:text-obs-text">
+            Hal yang Sering{' '}
+            <span className="font-editorial text-[1.06em] text-brand dark:text-brand-tint">
+              Ditanyakan
+            </span>
           </h2>
         </div>
         {accordionList}
@@ -132,21 +141,29 @@ export function LandingFaqSection({ compact = false }: LandingFaqSectionProps) {
   }
 
   return (
-    <section id="faq" className="py-14 sm:py-16">
-      <div className="mx-auto max-w-3xl px-4 sm:px-6">
-        <Reveal className="mb-8 text-center">
-          <div className="text-xs font-bold tracking-widest text-brand uppercase dark:text-brand-tint">
-            Pertanyaan Umum (FAQ)
-          </div>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-obs-text sm:text-3xl">
-            Hal yang Sering{' '}
-            <span className="font-editorial text-[1.08em] text-brand dark:text-brand-tint">
-              Ditanyakan
-            </span>
-          </h2>
-        </Reveal>
+    <section id="faq" className="py-16 sm:py-20">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="grid items-start gap-8 lg:grid-cols-12">
+          <Reveal className="lg:col-span-4">
+            <div className="text-xs font-bold tracking-widest text-brand uppercase dark:text-brand-tint">
+              Pertanyaan Umum (FAQ)
+            </div>
+            <h2 className="mt-2 text-2xl font-extrabold leading-[1.12] tracking-tight text-slate-900 dark:text-obs-text sm:text-4xl">
+              Hal yang Sering{' '}
+              <span className="font-editorial text-[1.06em] text-brand dark:text-brand-tint">
+                Ditanyakan
+              </span>
+            </h2>
+            <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-obs-text-secondary sm:text-sm">
+              Jawaban singkat seputar cara kerja offline PWA, sumber &amp; import soal, hingga
+              sistem penilaian ujian di CBT Lab.
+            </p>
+          </Reveal>
 
-        <Reveal delay={80}>{accordionList}</Reveal>
+          <Reveal delay={80} className="lg:col-span-8">
+            {accordionList}
+          </Reveal>
+        </div>
       </div>
     </section>
   );

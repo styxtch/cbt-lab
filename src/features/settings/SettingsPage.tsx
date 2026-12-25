@@ -218,11 +218,13 @@ export function SettingsPage() {
       </div>
 
       {/* Appearance */}
-      <Card>
-        <CardHeader>
+      <Card className="relative overflow-hidden">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-brand/55" />
+        <div aria-hidden="true" className="card-motif-blueprint-wide pointer-events-none absolute inset-0" />
+        <CardHeader className="relative z-10">
           <h2 className="text-sm font-bold text-slate-900 dark:text-obs-text">Tampilan &amp; Baca Soal</h2>
         </CardHeader>
-        <CardContent className="space-y-5">
+        <CardContent className="relative z-10 space-y-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="text-sm font-semibold text-slate-900 dark:text-obs-text">Tema Antarmuka</div>
@@ -324,8 +326,10 @@ export function SettingsPage() {
       </Card>
 
       {/* PWA & Storage */}
-      <Card>
-        <CardHeader className="flex items-center justify-between">
+      <Card className="relative overflow-hidden">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-blue-500/55 dark:bg-sky-400/55" />
+        <div aria-hidden="true" className="card-motif-blueprint-wide pointer-events-none absolute inset-0" />
+        <CardHeader className="relative z-10 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <HardDrive className="h-4 w-4 text-blue-600 dark:text-[#60A5FA]" />
             <h2 className="text-sm font-semibold text-slate-900 dark:text-obs-text">
@@ -340,7 +344,7 @@ export function SettingsPage() {
             <Badge variant="neutral">Standard Storage</Badge>
           )}
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="relative z-10 space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
               <Smartphone className="mt-0.5 h-5 w-5 text-slate-400 dark:text-obs-text-muted" />
@@ -443,14 +447,16 @@ export function SettingsPage() {
       </Card>
 
       {/* Backup & Restore */}
-      <Card>
-        <CardHeader className="flex items-center gap-2">
+      <Card className="relative overflow-hidden">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-emerald-500/55 dark:bg-obs-accent/60" />
+        <div aria-hidden="true" className="card-motif-blueprint-wide pointer-events-none absolute inset-0" />
+        <CardHeader className="relative z-10 flex items-center gap-2">
           <Database className="h-4 w-4 text-emerald-600 dark:text-obs-accent-tint" />
           <h2 className="text-sm font-semibold text-slate-900 dark:text-obs-text">
             Backup & Restore Data (JSON)
           </h2>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="relative z-10 space-y-4">
           <p className="text-xs leading-relaxed text-slate-600 dark:text-obs-text-secondary">
             Karena aplikasi berjalan lokal di browser (tanpa akun cloud), ekspor backup secara berkala agar seluruh bank soal dan riwayat ujianmu aman saat berpindah perangkat atau membersihkan browser.
           </p>
@@ -520,12 +526,14 @@ export function SettingsPage() {
       </Card>
 
       {/* Danger Zone */}
-      <Card className="border-rose-200/80 dark:border-[#EF4444]/35">
-        <CardHeader className="flex items-center gap-2 text-rose-700 dark:text-[#FCA5A5]">
+      <Card className="relative overflow-hidden border-rose-200/80 dark:border-[#EF4444]/35">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-rose-500/65 dark:bg-obs-danger/70" />
+        <div aria-hidden="true" className="card-motif-stripes pointer-events-none absolute inset-0" />
+        <CardHeader className="relative z-10 flex items-center gap-2 text-rose-700 dark:text-[#FCA5A5]">
           <ShieldAlert className="h-4 w-4" />
           <h2 className="text-sm font-semibold">Zona Bahaya</h2>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <CardContent className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="text-sm font-medium text-slate-900 dark:text-obs-text">
               Reset Semua Data Lokal

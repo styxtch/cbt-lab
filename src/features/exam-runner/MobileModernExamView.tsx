@@ -171,7 +171,7 @@ export function MobileModernExamView({
           <div className="flex shrink-0 items-center gap-1.5">
             <div
               aria-label={`Sisa waktu ${formatCountdown(remainingSeconds)}`}
-              className={`tabular-nums-mono inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold ${timerToneClass}`}
+              className={`tabular-nums-mono inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold ${timerToneClass}`}
             >
               <Clock className="h-3.5 w-3.5 shrink-0 opacity-75" />
               <span>{formatCountdown(remainingSeconds)}</span>

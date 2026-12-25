@@ -1,14 +1,11 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight,
-  Check,
   Clock,
   Download,
-  GraduationCap,
   LayoutDashboard,
   Moon,
   Play,
-  ShieldCheck,
   Sun,
   WifiOff,
 } from 'lucide-react';
@@ -19,6 +16,8 @@ import type { LandingState } from './useLandingState';
 import { HeroMiniExam } from './components/HeroMiniExam';
 import { InterfaceShowcase } from './components/InterfaceShowcase';
 import { LandingFaqSection } from './components/LandingFaqSection';
+import { LandingInteractiveBento } from './components/LandingInteractiveBento';
+import { LocalPrivacyInspector } from './components/LocalPrivacyInspector';
 import { Reveal } from './components/Reveal';
 
 interface LandingPageDesktopProps {
@@ -39,14 +38,29 @@ export function LandingPageDesktop({ state }: LandingPageDesktopProps) {
     handleResumeActive,
   } = state;
 
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 36);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   return (
     <div
       id="top"
       className="landing-page-grid min-h-screen w-full overflow-x-clip text-slate-900 dark:text-obs-text"
     >
-      {/* Sticky Glassmorphic Navbar */}
-      <header className="sticky top-0 z-40 border-b border-slate-900/8 bg-[#F5F7FB]/94 backdrop-blur-sm dark:border-white/8 dark:bg-obs-canvas/92">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+      {/* Floating Glass Pill Navbar (morphs smoothly on scroll) */}
+      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6">
+        <div
+          className={`mx-auto flex items-center justify-between gap-3 border backdrop-blur-md transition-all duration-300 ease-out ${
+            isScrolled
+              ? 'max-w-4xl rounded-full border-slate-900/10 bg-white/88 px-4 py-2 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.12),0_2px_6px_rgba(15,23,42,0.05)] dark:border-white/12 dark:bg-obs-card/88 dark:shadow-[0_14px_36px_-8px_rgba(0,0,0,0.65)] sm:px-5'
+              : 'max-w-6xl rounded-2xl border-transparent bg-transparent px-2 py-2 sm:px-4'
+          }`}
+        >
           <a href="#top" className="flex items-center gap-2.5">
             <BrandLogo className="h-9 w-9 btn-primary-shadow rounded-[11px]" />
             <div className="leading-tight">
@@ -61,7 +75,7 @@ export function LandingPageDesktop({ state }: LandingPageDesktopProps) {
 
           <nav
             aria-label="Navigasi landing page"
-            className="hidden items-center gap-6 text-[13.5px] font-semibold text-slate-600 dark:text-obs-text-secondary md:flex"
+            className="hidden items-center gap-5 text-[13.5px] font-semibold text-slate-600 dark:text-obs-text-secondary md:flex"
           >
             <a href="#preview" className="transition-colors hover:text-brand dark:hover:text-obs-text">
               Tampilan App
@@ -83,15 +97,15 @@ export function LandingPageDesktop({ state }: LandingPageDesktopProps) {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             {!isOnline && (
               <span
                 title="Mode Offline aktif — aplikasi tetap berjalan dari cache lokal."
                 className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/12 px-2.5 py-1 text-[11.5px] font-bold text-amber-800 dark:border-[#F59E0B]/32 dark:bg-[#F59E0B]/14 dark:text-[#FBBF24]"
               >
                 <WifiOff className="h-3.5 w-3.5 shrink-0" />
-                <span className="hidden sm:inline">Mode Offline — Tersimpan Lokal</span>
-                <span className="sm:hidden">Offline</span>
+                <span className="hidden lg:inline">Offline Lokal</span>
+                <span className="lg:hidden">Offline</span>
               </span>
             )}
 
@@ -112,7 +126,9 @@ export function LandingPageDesktop({ state }: LandingPageDesktopProps) {
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
               title={theme === 'dark' ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
-              className="flex h-[38px] w-[38px] items-center justify-center rounded-[11px] border border-slate-900/10 bg-white text-slate-600 shadow-xs transition-colors hover:bg-light-elevated hover:text-slate-900 dark:border-white/10 dark:bg-obs-card dark:text-obs-text-secondary dark:shadow-none dark:hover:bg-obs-elevated dark:hover:text-obs-text"
+              className={`flex h-[38px] w-[38px] items-center justify-center border border-slate-900/10 bg-white text-slate-600 shadow-xs transition-all hover:bg-light-elevated hover:text-slate-900 dark:border-white/10 dark:bg-obs-card dark:text-obs-text-secondary dark:shadow-none dark:hover:bg-obs-elevated dark:hover:text-obs-text ${
+                isScrolled ? 'rounded-full' : 'rounded-[11px]'
+              }`}
             >
               {theme === 'dark' ? <Sun className="h-[17px] w-[17px]" /> : <Moon className="h-[17px] w-[17px]" />}
             </button>
@@ -159,15 +175,15 @@ export function LandingPageDesktop({ state }: LandingPageDesktopProps) {
                   100% Browser &amp; Offline PWA • Tanpa Login
                 </div>
 
-                <h1 className="text-3xl font-bold leading-[1.14] tracking-tight text-slate-900 dark:text-obs-text sm:text-4xl lg:text-[46px]">
-                  Latihan Ujian{' '}
-                  <span className="font-extrabold text-brand dark:text-brand-tint">
-                    CBT &amp; CAT
-                  </span>{' '}
-                  <span className="font-editorial text-[1.06em] text-slate-900 dark:text-obs-text">
+                <h1 className="font-sans text-3xl font-light leading-[1.16] tracking-tight text-slate-900 dark:text-obs-text sm:text-4xl lg:text-[46px]">
+                  Latihan{' '}
+                  <span className="font-mono font-extrabold">Ujian</span>{' '}
+                  CBT &amp; CAT{' '}
+                  <span className="font-serif text-[1.06em] font-medium italic tracking-[-0.015em]">
                     Realistis
                   </span>{' '}
-                  Langsung di Browser
+                  Langsung di{' '}
+                  <span className="font-mono font-extrabold">Browser</span>
                 </h1>
               </Reveal>
 
@@ -255,122 +271,8 @@ export function LandingPageDesktop({ state }: LandingPageDesktopProps) {
       {/* INTERACTIVE LIVE SHOWCASE */}
       <InterfaceShowcase />
 
-      {/* BENTO GRID FITUR & CAKUPAN UJIAN */}
-      <section id="fitur" className="py-16 sm:py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <Reveal className="mx-auto max-w-2xl text-center">
-            <div className="text-xs font-bold tracking-widest text-brand uppercase dark:text-brand-tint">
-              Dirancang untuk Latihan Serius
-            </div>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-obs-text sm:text-3xl">
-              Satu Simulator untuk{' '}
-              <span className="font-editorial text-[1.08em] text-brand dark:text-brand-tint">
-                Berbagai Jenis Ujian
-              </span>
-            </h2>
-          </Reveal>
-
-          <div className="mt-10 grid gap-4 md:grid-cols-6">
-            {/* Big Card 1: CPNS */}
-            <Reveal delay={60} className="md:col-span-3">
-              <div className="surface-card surface-card-interactive h-full rounded-2xl border border-slate-900/8 bg-white p-5 dark:border-white/8 dark:bg-obs-card">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-white btn-primary-shadow">
-                    <ShieldCheck className="h-5 w-5" />
-                  </span>
-                  <span className="rounded-full bg-brand/12 px-2.5 py-1 text-xs font-bold text-brand dark:bg-brand/16 dark:text-brand-tint">
-                    KepmenPANRB 674/2026
-                  </span>
-                </div>
-                <h3 className="mt-4 text-base font-extrabold text-slate-900 dark:text-obs-text">
-                  CPNS SKD &amp; SKB 2026
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-obs-text-secondary">
-                  TWK, TIU (+5/0), dan TKP (bobot opsi 1–5) lengkap dengan 5 preset jalur formasi
-                  (Umum, Cum Laude &amp; Diaspora, Disabilitas, Putra/Putri Papua, Olahragawan)
-                  serta simulasi afirmasi SKB +10%.
-                </p>
-              </div>
-            </Reveal>
-
-            {/* Big Card 2: UTBK & IQ */}
-            <Reveal delay={150} className="md:col-span-3">
-              <div className="surface-card surface-card-interactive h-full rounded-2xl border border-slate-900/8 bg-white p-5 dark:border-white/8 dark:bg-obs-card">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white dark:bg-obs-accent">
-                    <GraduationCap className="h-5 w-5" />
-                  </span>
-                  <span className="rounded-full bg-emerald-500/14 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-obs-accent-tint">
-                    7 Subtes + Figural
-                  </span>
-                </div>
-                <h3 className="mt-4 text-base font-extrabold text-slate-900 dark:text-obs-text">
-                  UTBK-SNBT &amp; Tes IQ Spasial
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-obs-text-secondary">
-                  Mencakup TPS &amp; Literasi dengan estimasi skor skala 200–1000, serta Tes IQ
-                  Verbal, Deret Numerik, dan pola Figural (mendukung gambar pada setiap opsi A–E).
-                </p>
-              </div>
-            </Reveal>
-
-            {/* Card 3: Import */}
-            <Reveal delay={220} className="md:col-span-2">
-              <div className="surface-card surface-card-interactive h-full rounded-2xl border border-slate-900/8 bg-white p-5 dark:border-white/8 dark:bg-obs-card">
-                <div className="text-xs font-bold text-brand dark:text-brand-tint">
-                  BANK SOAL FLEKSIBEL
-                </div>
-                <h3 className="mt-2 text-base font-extrabold text-slate-900 dark:text-obs-text">
-                  Import Excel, CSV, JSON &amp; ZIP
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-obs-text-secondary sm:text-sm">
-                  Unduh template siap pakai, unggah soal massal beserta folder gambar lokal dalam 1
-                  arsip ZIP, lengkap dengan validasi baris demi baris.
-                </p>
-              </div>
-            </Reveal>
-
-            {/* Card 4: LaTeX & Media */}
-            <Reveal delay={300} className="md:col-span-2">
-              <div className="surface-card surface-card-interactive h-full rounded-2xl border border-slate-900/8 bg-white p-5 dark:border-white/8 dark:bg-obs-card">
-                <div className="text-xs font-bold text-violet-600 dark:text-violet-400">
-                  EDITOR SOAL LENGKAP
-                </div>
-                <h3 className="mt-2 text-base font-extrabold text-slate-900 dark:text-obs-text">
-                  Rumus LaTeX &amp; Paste Gambar
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-obs-text-secondary sm:text-sm">
-                  Tulis rumus matematika offline dengan sintaks{' '}
-                  <code className="tabular-nums-mono rounded bg-light-elevated px-1 py-0.5 dark:bg-obs-elevated">
-                    $...$
-                  </code>{' '}
-                  (KaTeX) dan tempel gambar langsung lewat{' '}
-                  <code className="tabular-nums-mono rounded bg-light-elevated px-1 py-0.5 dark:bg-obs-elevated">
-                    Ctrl+V
-                  </code>{' '}
-                  dengan kompresi otomatis.
-                </p>
-              </div>
-            </Reveal>
-
-            {/* Card 5: Stopwatch & Custom */}
-            <Reveal delay={380} className="md:col-span-2">
-              <div className="surface-card surface-card-interactive h-full rounded-2xl border border-slate-900/8 bg-white p-5 dark:border-white/8 dark:bg-obs-card">
-                <div className="text-xs font-bold text-amber-700 dark:text-amber-300">
-                  ANALITIK MENDALAM
-                </div>
-                <h3 className="mt-2 text-base font-extrabold text-slate-900 dark:text-obs-text">
-                  Stopwatch &amp; Latihan Custom
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-obs-text-secondary sm:text-sm">
-                  Lacak durasi per soal (tercepat &amp; terlama), racik latihan custom per kategori,
-                  acak urutan soal/opsi, dan review pembahasan kapan saja.
-                </p>
-              </div>
-            </Reveal>
-          </div>
-        </div>
-      </section>
+      {/* INTERACTIVE BENTO FITUR, PASSING GRADE SIMULATOR & FANNED DOMAIN CARDS */}
+      <LandingInteractiveBento />
 
       {/* CARA KERJA (3 STEPS) */}
       <section id="cara-kerja" className="py-14 sm:py-16">
@@ -439,78 +341,11 @@ export function LandingPageDesktop({ state }: LandingPageDesktopProps) {
       {/* FAQ SECTION */}
       <LandingFaqSection />
 
-      {/* PRIVASI & OFFLINE-FIRST HIGHLIGHT */}
-      <section id="privasi" className="py-14 sm:py-16">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <Reveal>
-            <div className="surface-card overflow-hidden rounded-3xl border border-slate-900/8 bg-white p-6 dark:border-white/8 dark:bg-obs-card sm:p-8 lg:p-10">
-              <div className="grid items-center gap-8 lg:grid-cols-12">
-                <div className="lg:col-span-7">
-                  <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/14 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-obs-accent-tint">
-                    Privasi Maksimal • Offline-First PWA
-                  </div>
-                  <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-obs-text sm:text-3xl">
-                    Data Bank Soal &amp; Hasil Ujianmu{' '}
-                    <span className="font-editorial text-[1.07em] text-emerald-600 dark:text-obs-accent-tint">
-                      Sepenuhnya Milikmu
-                    </span>
-                  </h2>
-                  <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-obs-text-secondary">
-                    CBT Lab berjalan 100% di sisi browser menggunakan{' '}
-                    <strong className="text-slate-900 dark:text-obs-text">IndexedDB</strong> dan{' '}
-                    <strong className="text-slate-900 dark:text-obs-text">
-                      Service Worker (PWA)
-                    </strong>
-                    . Tidak ada akun, tidak ada pelacakan server, dan tetap bisa dipakai belajar
-                    saat koneksi internet terputus.
-                  </p>
-                  <div className="mt-5 grid gap-2.5 text-xs sm:grid-cols-2 sm:text-sm">
-                    {[
-                      'Tanpa daftar akun / email',
-                      'Tetap jalan 100% offline',
-                      'Backup & Restore JSON kapan saja',
-                      'Ekspor paket soal untuk dibagikan',
-                    ].map((item) => (
-                      <div
-                        key={item}
-                        className="flex items-center gap-2 font-medium text-slate-800 dark:text-obs-text"
-                      >
-                        <Check className="h-4 w-4 shrink-0 text-emerald-600 dark:text-obs-accent-tint" />
-                        <span>{item}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <Reveal delay={140} className="lg:col-span-5">
-                  <div className="rounded-2xl border border-slate-900/8 bg-light-elevated/80 p-5 text-center dark:border-white/8 dark:bg-obs-elevated/80">
-                    <div className="text-xs font-bold tracking-wider text-slate-500 uppercase dark:text-obs-text-muted">
-                      Siap Mulai Latihan Hari Ini?
-                    </div>
-                    <div className="mt-2 text-lg font-extrabold text-slate-900 dark:text-obs-text">
-                      Masuk ke Workspace CBT Lab
-                    </div>
-                    <p className="mt-1 text-xs text-slate-600 dark:text-obs-text-secondary">
-                      Langsung buka Dashboard tanpa proses registrasi.
-                    </p>
-                    <Button
-                      size="lg"
-                      variant="primary"
-                      onClick={goToDashboard}
-                      className="mt-5 w-full"
-                    >
-                      <span>
-                        {isReturningUser ? 'Lanjut ke Dashboard' : 'Buka Dashboard Sekarang'}
-                      </span>
-                      <ArrowRight className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </Reveal>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
+      {/* PRIVASI & OFFLINE-FIRST BROWSER INSPECTOR */}
+      <LocalPrivacyInspector
+        isReturningUser={isReturningUser}
+        onGoToDashboard={goToDashboard}
+      />
 
       {/* FOOTER */}
       <footer className="border-t border-slate-900/8 py-8 text-xs text-slate-500 dark:border-white/8 dark:text-obs-text-muted">

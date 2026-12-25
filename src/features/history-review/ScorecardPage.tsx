@@ -129,8 +129,22 @@ export function ScorecardPage() {
       </div>
 
       {/* Hero Scorecard with Score Ring */}
-      <Card className="overflow-hidden rounded-[22px]">
-        <CardContent className="p-6 sm:p-7">
+      <Card className="relative overflow-hidden rounded-[22px]">
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 top-0 h-[2.5px] ${
+            session.isPassed === true
+              ? 'bg-emerald-500/65 dark:bg-obs-accent/70'
+              : session.isPassed === false
+              ? 'bg-rose-500/65 dark:bg-obs-danger/70'
+              : 'bg-brand/65'
+          }`}
+        />
+        <div
+          aria-hidden="true"
+          className="card-motif-blueprint-wide pointer-events-none absolute inset-0"
+        />
+        <CardContent className="relative z-10 p-6 sm:p-7">
           <div className="grid items-center gap-6 md:grid-cols-[auto_1fr_auto]">
             {/* Score Ring */}
             <div className="relative mx-auto flex h-[132px] w-[132px] shrink-0 items-center justify-center md:mx-0">
@@ -373,8 +387,22 @@ export function ScorecardPage() {
               cat.passingGrade !== null ? cat.scoreEarned - cat.passingGrade : null;
 
             return (
-              <Card key={cat.categoryId} interactive>
-                <CardContent className="flex h-full flex-col justify-between space-y-3.5 p-5">
+              <Card key={cat.categoryId} interactive className="relative overflow-hidden">
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] ${
+                    cat.isPassed === true
+                      ? 'bg-emerald-500/60 dark:bg-obs-accent/65'
+                      : cat.isPassed === false
+                      ? 'bg-rose-500/60 dark:bg-obs-danger/65'
+                      : 'bg-brand/55'
+                  }`}
+                />
+                <div
+                  aria-hidden="true"
+                  className="card-motif-blueprint pointer-events-none absolute inset-0"
+                />
+                <CardContent className="relative z-10 flex h-full flex-col justify-between space-y-3.5 p-5">
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -464,8 +492,10 @@ export function ScorecardPage() {
 
       {/* Analisis Waktu Pengerjaan */}
       <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        <Card interactive>
-          <CardContent className="flex items-center gap-3.5 p-4">
+        <Card interactive className="relative overflow-hidden">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-brand/65" />
+          <div aria-hidden="true" className="card-motif-stripes pointer-events-none absolute inset-0" />
+          <CardContent className="relative z-10 flex items-center gap-3.5 p-4">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3B5BDB]/10 text-brand dark:bg-[#3B5BDB]/16 dark:text-brand-tint">
               <Timer className="h-5 w-5" />
             </div>
@@ -485,8 +515,10 @@ export function ScorecardPage() {
           </CardContent>
         </Card>
 
-        <Card interactive>
-          <CardContent className="flex items-center gap-3.5 p-4">
+        <Card interactive className="relative overflow-hidden">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-slate-400/55 dark:bg-white/25" />
+          <div aria-hidden="true" className="card-motif-stripes pointer-events-none absolute inset-0" />
+          <CardContent className="relative z-10 flex items-center gap-3.5 p-4">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-light-elevated text-slate-600 dark:bg-obs-elevated dark:text-obs-text-secondary">
               <Clock className="h-5 w-5" />
             </div>
@@ -504,8 +536,10 @@ export function ScorecardPage() {
           </CardContent>
         </Card>
 
-        <Card interactive>
-          <CardContent className="flex items-center gap-3.5 p-4">
+        <Card interactive className="relative overflow-hidden">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-emerald-500/65 dark:bg-obs-accent/70" />
+          <div aria-hidden="true" className="card-motif-stripes pointer-events-none absolute inset-0" />
+          <CardContent className="relative z-10 flex items-center gap-3.5 p-4">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/11 text-emerald-600 dark:bg-[#10B981]/14 dark:text-obs-accent-tint">
               <Zap className="h-5 w-5" />
             </div>
@@ -525,8 +559,10 @@ export function ScorecardPage() {
           </CardContent>
         </Card>
 
-        <Card interactive>
-          <CardContent className="flex items-center gap-3.5 p-4">
+        <Card interactive className="relative overflow-hidden">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-amber-500/65 dark:bg-obs-amber/70" />
+          <div aria-hidden="true" className="card-motif-stripes pointer-events-none absolute inset-0" />
+          <CardContent className="relative z-10 flex items-center gap-3.5 p-4">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:bg-[#F59E0B]/14 dark:text-[#FBBF24]">
               <Gauge className="h-5 w-5" />
             </div>
@@ -549,8 +585,10 @@ export function ScorecardPage() {
 
       {/* Analitik Sub-Materi / Kisi-Kisi */}
       {topicAnalytics.length > 0 && (
-        <Card>
-          <CardHeader className="flex items-center justify-between gap-2">
+        <Card className="relative overflow-hidden">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-brand/50" />
+          <div aria-hidden="true" className="card-motif-blueprint-wide pointer-events-none absolute inset-0" />
+          <CardHeader className="relative z-10 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Target className="h-4 w-4 text-brand dark:text-brand-tint" />
               <h2 className="text-sm font-bold text-slate-900 dark:text-obs-text">
@@ -561,7 +599,7 @@ export function ScorecardPage() {
               Diurutkan dari yang perlu paling banyak dilatih
             </span>
           </CardHeader>
-          <CardContent>
+          <CardContent className="relative z-10">
             <div className="grid gap-2.5 sm:grid-cols-2">
               {topicAnalytics.map((item) => {
                 const tone =

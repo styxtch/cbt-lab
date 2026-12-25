@@ -244,10 +244,21 @@ export function QuestionBankMobileView({
             return (
               <div
                 key={pkg.id}
-                className="surface-card rounded-2xl border border-slate-900/8 bg-white p-3.5 dark:border-white/8 dark:bg-obs-card"
+                className="surface-card relative overflow-hidden rounded-2xl border border-slate-900/8 bg-white p-3.5 dark:border-white/8 dark:bg-obs-card"
               >
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] ${
+                    isDemo ? 'bg-amber-500/60 dark:bg-obs-amber/65' : 'bg-brand/55'
+                  }`}
+                />
+                <div
+                  aria-hidden="true"
+                  className="card-motif-blueprint pointer-events-none absolute inset-0"
+                />
+
                 {/* Top Badges */}
-                <div className="flex items-center justify-between gap-2">
+                <div className="relative z-10 flex items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1">
                     <Badge variant="primary" className="px-2 py-0 text-[10.5px]">
                       {groupMap.get(pkg.examGroupId) ?? 'Umum'}
@@ -284,7 +295,7 @@ export function QuestionBankMobileView({
                 <button
                   type="button"
                   onClick={() => onOpenPackageDetail(pkg.id)}
-                  className="mt-2 block w-full text-left"
+                  className="relative z-10 mt-2 block w-full text-left"
                 >
                   <h3 className="line-clamp-2 text-[14.5px] font-bold leading-snug text-slate-900 dark:text-obs-text">
                     {pkg.title}
@@ -308,7 +319,7 @@ export function QuestionBankMobileView({
                 </button>
 
                 {/* Bottom Action Row */}
-                <div className="mt-3 flex items-center gap-2 border-t border-slate-900/6 pt-2.5 dark:border-white/6">
+                <div className="relative z-10 mt-3 flex items-center gap-2 border-t border-slate-900/6 pt-2.5 dark:border-white/6">
                   <Button
                     size="sm"
                     variant="secondary"

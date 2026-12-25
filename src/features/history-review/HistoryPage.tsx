@@ -225,9 +225,26 @@ export function HistoryPage() {
                 ? Math.round((Math.max(0, session.totalScore) / session.maxPossibleScore) * 100)
                 : 0;
 
+            const topBarClass =
+              session.status === 'IN_PROGRESS'
+                ? 'bg-amber-500/75 dark:bg-obs-amber/80'
+                : session.isPassed === true
+                ? 'bg-emerald-500/55 dark:bg-obs-accent/60'
+                : session.isPassed === false
+                ? 'bg-rose-500/55 dark:bg-obs-danger/60'
+                : 'bg-brand/55';
+
             return (
-              <Card key={session.id} interactive>
-                <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+              <Card key={session.id} interactive className="relative overflow-hidden">
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] ${topBarClass}`}
+                />
+                <div
+                  aria-hidden="true"
+                  className="card-motif-blueprint-wide pointer-events-none absolute inset-0"
+                />
+                <CardContent className="relative z-10 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="break-words text-base font-semibold text-slate-900 dark:text-obs-text">

@@ -1,6 +1,5 @@
 import { ChevronLeft, ChevronRight, Eraser, Flag, Timer } from 'lucide-react';
 import type { ActiveRunnerQuestion } from '../../db/types';
-import { useFlipReflow } from '../../hooks/useFlipReflow';
 import type { QuestionFontSize } from '../../stores/usePreferencesStore';
 import { formatQuestionTimer } from '../../utils/formatTime';
 import { Badge } from '../../components/ui/Badge';
@@ -50,10 +49,10 @@ export function QuestionCard({
   onNext,
   onFinish,
 }: QuestionCardProps) {
-  const { containerRef, registerItem } = useFlipReflow(question.answerId);
+  const hasOptionImages = question.options.some((o) => Boolean(o.imageUrl));
 
   return (
-    <div ref={containerRef} className="rounded-[22px]">
+    <div className="rounded-[22px]">
       <Card className="h-full rounded-[22px]">
         <CardContent className="p-5 sm:p-7 lg:p-8">
           {/* Header Metadata */}
@@ -92,78 +91,70 @@ export function QuestionCard({
             </div>
           </div>
 
-          {/* Question Stem & Optional Image */}
-          <RichMathText
-            as="div"
-            text={question.stem}
-            className={`mt-5 whitespace-pre-line font-medium text-slate-900 dark:text-obs-text ${STEM_SIZE_CLASS[fontSize]}`}
-          />
+          {/* Question Stem, Optional Image & Option Tiles — clean micro-fade without FLIP overlap */}
+          <div key={question.answerId} className="animate-question-enter">
+            <RichMathText
+              as="div"
+              text={question.stem}
+              className={`mt-5 whitespace-pre-line font-medium text-slate-900 dark:text-obs-text ${STEM_SIZE_CLASS[fontSize]}`}
+            />
 
-          {question.imageUrl && (
-            <QuestionImage src={question.imageUrl} alt={`Gambar soal nomor ${question.displayOrder}`} />
-          )}
+            {question.imageUrl && (
+              <QuestionImage src={question.imageUrl} alt={`Gambar soal nomor ${question.displayOrder}`} />
+            )}
 
-          {/* Option Tiles (transition-all + smooth FLIP vertical reflow) */}
-          {(() => {
-            const hasOptionImages = question.options.some((o) => Boolean(o.imageUrl));
-            return (
-              <div
-                className={hasOptionImages ? 'mt-6 grid gap-2.5 sm:grid-cols-2' : 'mt-6 space-y-2.5'}
-                role="radiogroup"
-                aria-label="Pilihan jawaban"
-              >
-                {question.options.map((opt, idx) => {
-                  const selected = question.selectedOptionLabel === opt.originalLabel;
-                  return (
-                    <button
-                      key={opt.displayLabel}
-                      ref={registerItem(`opt-${idx}`)}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => onSelectOption(opt.originalLabel)}
-                      className={`group flex min-h-[54px] w-full items-start gap-3.5 rounded-[14px] border-[1.5px] p-3.5 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+            <div
+              className={hasOptionImages ? 'mt-6 grid gap-2.5 sm:grid-cols-2' : 'mt-6 space-y-2.5'}
+              role="radiogroup"
+              aria-label="Pilihan jawaban"
+            >
+              {question.options.map((opt) => {
+                const selected = question.selectedOptionLabel === opt.originalLabel;
+                return (
+                  <button
+                    key={opt.displayLabel}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => onSelectOption(opt.originalLabel)}
+                    className={`group flex min-h-[54px] w-full items-start gap-3.5 rounded-[14px] border-[1.5px] p-3.5 text-left transition-[background-color,border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                      selected
+                        ? 'border-brand bg-[#3B5BDB]/10 ring-2 ring-[#3B5BDB]/12 dark:border-brand dark:bg-[#3B5BDB]/16 dark:ring-[#3B5BDB]/20'
+                        : 'border-slate-900/8 bg-white hover:border-slate-900/15 hover:bg-light-elevated dark:border-white/8 dark:bg-obs-card dark:hover:border-white/15 dark:hover:bg-obs-elevated'
+                    }`}
+                  >
+                    <span
+                      className={`tabular-nums-mono mt-0.5 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] border text-xs font-bold transition-colors ${
                         selected
-                          ? 'border-brand bg-[#3B5BDB]/10 ring-2 ring-[#3B5BDB]/12 dark:border-brand dark:bg-[#3B5BDB]/16 dark:ring-[#3B5BDB]/20'
-                          : 'border-slate-900/8 bg-white hover:border-slate-900/15 hover:bg-light-elevated dark:border-white/8 dark:bg-obs-card dark:hover:border-white/15 dark:hover:bg-obs-elevated'
+                          ? 'border-brand bg-brand text-white'
+                          : 'border-slate-900/8 bg-light-elevated text-slate-700 group-hover:border-slate-900/15 dark:border-white/8 dark:bg-obs-elevated dark:text-obs-text-secondary dark:group-hover:border-white/15 dark:group-hover:text-obs-text'
                       }`}
                     >
-                      <span
-                        className={`tabular-nums-mono mt-0.5 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] border text-xs font-bold transition-colors ${
-                          selected
-                            ? 'border-brand bg-brand text-white'
-                            : 'border-slate-900/8 bg-light-elevated text-slate-700 group-hover:border-slate-900/15 dark:border-white/8 dark:bg-obs-elevated dark:text-obs-text-secondary dark:group-hover:border-white/15 dark:group-hover:text-obs-text'
-                        }`}
-                      >
-                        {opt.displayLabel}
-                      </span>
-                      <div className="min-w-0 flex-1 space-y-2 pt-0.5">
-                        {opt.imageUrl && (
-                          <img
-                            src={opt.imageUrl}
-                            alt={`Pilihan ${opt.displayLabel}`}
-                            className="block max-h-32 max-w-full rounded-lg border border-slate-200 bg-white object-contain p-1 dark:border-white/10"
-                          />
-                        )}
-                        {opt.text && (
-                          <RichMathText
-                            text={opt.text}
-                            className={`block leading-relaxed text-slate-800 dark:text-obs-text ${OPT_SIZE_CLASS[fontSize]}`}
-                          />
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            );
-          })()}
+                      {opt.displayLabel}
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-2 pt-0.5">
+                      {opt.imageUrl && (
+                        <img
+                          src={opt.imageUrl}
+                          alt={`Pilihan ${opt.displayLabel}`}
+                          className="block max-h-32 max-w-full rounded-lg border border-slate-200 bg-white object-contain p-1 dark:border-white/10"
+                        />
+                      )}
+                      {opt.text && (
+                        <RichMathText
+                          text={opt.text}
+                          className={`block leading-relaxed text-slate-800 dark:text-obs-text ${OPT_SIZE_CLASS[fontSize]}`}
+                        />
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           {/* Desktop Action Bar: Sebelumnya (kiri) | Tandai Ragu-ragu + Kosongkan (tengah) | Selanjutnya (kanan) */}
-          <div
-            ref={registerItem('action-bar')}
-            className="mt-7 hidden flex-wrap items-center justify-between gap-3 border-t border-slate-900/6 pt-5 dark:border-white/6 lg:flex"
-          >
+          <div className="mt-7 hidden flex-wrap items-center justify-between gap-3 border-t border-slate-900/6 pt-5 dark:border-white/6 lg:flex">
             <Button
               variant="secondary"
               disabled={isFirst}

@@ -1,9 +1,11 @@
+@import "@fontsource/plus-jakarta-sans/latin-300.css";
 @import "@fontsource/plus-jakarta-sans/latin-400.css";
 @import "@fontsource/plus-jakarta-sans/latin-500.css";
 @import "@fontsource/plus-jakarta-sans/latin-600.css";
 @import "@fontsource/plus-jakarta-sans/latin-700.css";
 @import "@fontsource/jetbrains-mono/latin-500.css";
 @import "@fontsource/jetbrains-mono/latin-600.css";
+@import "@fontsource/jetbrains-mono/latin-800.css";
 @import "@fontsource/playfair-display/latin-500-italic.css";
 @import "@fontsource/playfair-display/latin-600-italic.css";
 @import "katex/dist/katex.min.css";
@@ -127,26 +129,34 @@
 
 .landing-page-grid {
   background-image:
-    radial-gradient(920px 520px at 50% 0px, rgba(59, 91, 219, 0.16), transparent 72%),
-    radial-gradient(760px 540px at 85% 42%, rgba(6, 182, 212, 0.11), transparent 70%),
-    radial-gradient(circle at 1px 1px, rgba(59, 91, 219, 0.13) 1px, transparent 0);
+    radial-gradient(920px 500px at 50% 0px, rgba(59, 91, 219, 0.17), transparent 72%),
+    radial-gradient(700px 580px at 100% 35%, rgba(6, 182, 212, 0.17), transparent 68%),
+    radial-gradient(680px 580px at 0% 66%, rgba(139, 92, 246, 0.16), transparent 68%),
+    radial-gradient(700px 560px at 85% 92%, rgba(16, 185, 129, 0.16), transparent 70%),
+    radial-gradient(circle at 1px 1px, rgba(59, 91, 219, 0.14) 1px, transparent 0);
   background-size:
     100% 760px,
     100% 100%,
+    100% 100%,
+    100% 100%,
     28px 28px;
-  background-repeat: no-repeat, no-repeat, repeat;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
 }
 
 .dark .landing-page-grid {
   background-image:
-    radial-gradient(900px 520px at 50% 0px, rgba(59, 91, 219, 0.22), transparent 72%),
-    radial-gradient(760px 540px at 85% 42%, rgba(16, 185, 129, 0.10), transparent 70%),
+    radial-gradient(900px 500px at 50% 0px, rgba(59, 91, 219, 0.22), transparent 72%),
+    radial-gradient(680px 580px at 100% 35%, rgba(6, 182, 212, 0.13), transparent 70%),
+    radial-gradient(660px 580px at 0% 66%, rgba(139, 92, 246, 0.14), transparent 70%),
+    radial-gradient(700px 560px at 85% 92%, rgba(16, 185, 129, 0.13), transparent 70%),
     radial-gradient(circle at 1px 1px, rgba(132, 157, 255, 0.11) 1px, transparent 0);
   background-size:
     100% 760px,
     100% 100%,
+    100% 100%,
+    100% 100%,
     28px 28px;
-  background-repeat: no-repeat, no-repeat, repeat;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
 }
 
 .workspace-dot-grid {
@@ -225,6 +235,17 @@
   }
 }
 
+@keyframes question-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .animate-toast-enter {
   animation: toast-enter 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -235,6 +256,10 @@
 
 .animate-countdown-pop {
   animation: countdown-pop 380ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-question-enter {
+  animation: question-enter 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Smooth two-way bottom-sheet & modal transitions (covers Tailwind v4 standalone translate/scale) */
@@ -286,10 +311,112 @@
   display: none;
 }
 
+/* Subtle Dashboard Card Motifs (Opsi 3 Blueprint / Diagonal Micro-Stripes + Record Glow) */
+.card-motif-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(59, 91, 219, 0.085) 0px,
+    rgba(59, 91, 219, 0.085) 1px,
+    transparent 1px,
+    transparent 9px
+  );
+  -webkit-mask-image: radial-gradient(155px 125px at 100% 0%, rgba(0, 0, 0, 0.9), transparent 75%);
+  mask-image: radial-gradient(155px 125px at 100% 0%, rgba(0, 0, 0, 0.9), transparent 75%);
+}
+
+.dark .card-motif-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(132, 157, 255, 0.13) 0px,
+    rgba(132, 157, 255, 0.13) 1px,
+    transparent 1px,
+    transparent 9px
+  );
+}
+
+.card-motif-blueprint {
+  background-image:
+    linear-gradient(to right, rgba(59, 91, 219, 0.075) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 91, 219, 0.075) 1px, transparent 1px);
+  background-size: 16px 16px;
+  -webkit-mask-image: radial-gradient(210px 130px at 95% 20%, rgba(0, 0, 0, 0.95), transparent 78%);
+  mask-image: radial-gradient(210px 130px at 95% 20%, rgba(0, 0, 0, 0.95), transparent 78%);
+}
+
+.dark .card-motif-blueprint {
+  background-image:
+    linear-gradient(to right, rgba(132, 157, 255, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(132, 157, 255, 0.11) 1px, transparent 1px);
+}
+
+.card-motif-blueprint-wide {
+  background-image:
+    linear-gradient(to right, rgba(59, 91, 219, 0.075) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 91, 219, 0.075) 1px, transparent 1px);
+  background-size: 16px 16px;
+  -webkit-mask-image: radial-gradient(360px 185px at 96% 16%, rgba(0, 0, 0, 0.95), transparent 78%);
+  mask-image: radial-gradient(360px 185px at 96% 16%, rgba(0, 0, 0, 0.95), transparent 78%);
+}
+
+.dark .card-motif-blueprint-wide {
+  background-image:
+    linear-gradient(to right, rgba(132, 157, 255, 0.115) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(132, 157, 255, 0.115) 1px, transparent 1px);
+}
+
+.card-motif-record-glow {
+  background-image:
+    radial-gradient(250px 150px at 100% 0%, rgba(245, 158, 11, 0.14), transparent 72%),
+    radial-gradient(220px 130px at 0% 100%, rgba(59, 91, 219, 0.09), transparent 72%);
+}
+
+.dark .card-motif-record-glow {
+  background-image:
+    radial-gradient(250px 150px at 100% 0%, rgba(245, 158, 11, 0.17), transparent 72%),
+    radial-gradient(220px 130px at 0% 100%, rgba(132, 157, 255, 0.13), transparent 72%);
+}
+
+/* Custom Range Slider for Landing Passing Grade Simulator */
+input[type="range"].cbt-range-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].cbt-range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 3px solid #3B5BDB;
+  box-shadow: 0 2px 8px rgba(59, 91, 219, 0.35);
+  transition: transform 150ms ease;
+}
+
+input[type="range"].cbt-range-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+input[type="range"].cbt-range-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 3px solid #3B5BDB;
+  box-shadow: 0 2px 8px rgba(59, 91, 219, 0.35);
+  transition: transform 150ms ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-toast-enter,
   .animate-modal-enter,
-  .animate-countdown-pop {
+  .animate-countdown-pop,
+  .animate-question-enter {
     animation: none;
   }
   .sheet-backdrop-transition,

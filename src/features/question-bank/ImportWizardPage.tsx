@@ -289,20 +289,32 @@ export function ImportWizardPage() {
         </div>
       </div>
 
-      {/* Stepper */}
-      <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+      {/* Stepper — Single-row stretch on mobile, left-aligned on desktop */}
+      <nav aria-label="Tahapan import soal" className="flex w-full items-center gap-1.5 sm:w-auto sm:gap-2">
         {[
-          { num: 1, label: 'Pilih File' },
-          { num: 2, label: 'Validasi & Preview' },
-          { num: 3, label: 'Selesai' },
+          { num: 1, label: 'Pilih File', shortLabel: 'Pilih File' },
+          { num: 2, label: 'Validasi & Preview', shortLabel: 'Validasi' },
+          { num: 3, label: 'Selesai', shortLabel: 'Selesai' },
         ].map((item, idx) => {
           const active = step === item.num;
           const done = step > item.num;
           return (
-            <div key={item.num} className="flex items-center gap-2">
-              {idx > 0 && <div className="h-px w-6 bg-slate-200 dark:bg-obs-border sm:w-10" />}
+            <div
+              key={item.num}
+              className={`flex items-center gap-1.5 sm:gap-2 ${idx > 0 ? 'flex-1 sm:flex-none' : ''}`}
+            >
+              {idx > 0 && (
+                <div
+                  className={`h-px min-w-[10px] flex-1 transition-colors sm:w-10 sm:flex-none ${
+                    step >= item.num
+                      ? 'bg-emerald-500/50 dark:bg-obs-accent/50'
+                      : 'bg-slate-200 dark:bg-obs-border'
+                  }`}
+                />
+              )}
               <div
-                className={`inline-flex items-center gap-2 rounded-full px-3 py-1 ${
+                aria-current={active ? 'step' : undefined}
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors sm:gap-2 sm:px-3 sm:text-xs ${
                   active
                     ? 'bg-brand font-semibold text-white'
                     : done
@@ -311,12 +323,13 @@ export function ImportWizardPage() {
                 }`}
               >
                 <span className="tabular-nums-mono font-bold">{item.num}</span>
-                <span>{item.label}</span>
+                <span className="sm:hidden">{item.shortLabel}</span>
+                <span className="hidden sm:inline">{item.label}</span>
               </div>
             </div>
           );
         })}
-      </div>
+      </nav>
 
       {/* STEP 1: Upload */}
       {step === 1 && (

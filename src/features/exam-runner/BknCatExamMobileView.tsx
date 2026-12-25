@@ -77,6 +77,9 @@ export function BknCatExamMobileView({
   const isCriticalTime = remainingSeconds > 0 && remainingSeconds <= 60;
   const isWarningTime = remainingSeconds > 60 && remainingSeconds <= 300;
   const hasOptionImages = activeQuestion.options.some((o) => Boolean(o.imageUrl));
+  const isLastQuestion = currentIndex === questions.length - 1;
+  const canFinishDirectly =
+    isLastQuestion && activeQuestion.selectedOptionLabel !== null && !hasUnsavedDraft;
 
   return (
     <div
@@ -274,15 +277,27 @@ export function BknCatExamMobileView({
             Lewatkan
           </button>
 
-          <button
-            type="button"
-            disabled={isPaused || submitting || savingDraft}
-            onClick={onSaveAndContinue}
-            className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0B6EFD] px-3 text-xs font-bold text-white shadow-xs active:scale-[0.98] disabled:opacity-50"
-          >
-            <Save className="h-3.5 w-3.5" />
-            <span>Simpan &amp; Lanjut</span>
-          </button>
+          {canFinishDirectly ? (
+            <button
+              type="button"
+              disabled={isPaused || submitting}
+              onClick={onFinish}
+              className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#16A34A] px-3 text-xs font-bold text-white shadow-xs active:scale-[0.98] disabled:opacity-50"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              <span>{submitting ? 'Memproses...' : 'Selesai Ujian'}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={isPaused || submitting || savingDraft}
+              onClick={onSaveAndContinue}
+              className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0B6EFD] px-3 text-xs font-bold text-white shadow-xs active:scale-[0.98] disabled:opacity-50"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>{isLastQuestion ? 'Simpan Jawaban' : 'Simpan & Lanjut'}</span>
+            </button>
+          )}
         </div>
       </div>
 
