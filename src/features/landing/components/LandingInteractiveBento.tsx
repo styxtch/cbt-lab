@@ -117,6 +117,69 @@ const DOMAIN_ITEMS: {
   },
 ];
 
+const TWK_TOTAL_QUESTIONS = 30;
+const TIU_TOTAL_QUESTIONS = 35;
+const TKP_TOTAL_QUESTIONS = 45;
+const POINTS_PER_BINARY_QUESTION = 5;
+
+function formatIndonesianDecimal(value: number) {
+  return value.toFixed(2).replace('.', ',');
+}
+
+function renderBinaryQuestionHint(score: number, totalQuestions: number, minScore: number | null) {
+  const correctCount = Math.round(score / POINTS_PER_BINARY_QUESTION);
+  const minQuestions =
+    minScore === null ? null : Math.ceil(minScore / POINTS_PER_BINARY_QUESTION);
+  const neededQuestions =
+    minScore !== null && score < minScore
+      ? Math.ceil((minScore - score) / POINTS_PER_BINARY_QUESTION)
+      : 0;
+
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px]">
+      <span className="tabular-nums-mono text-slate-500 dark:text-obs-text-muted">
+        {correctCount}/{totalQuestions} soal benar
+      </span>
+      {minQuestions === null ? (
+        <span className="text-slate-400 dark:text-obs-text-muted">Tanpa PG subtes</span>
+      ) : neededQuestions > 0 ? (
+        <span className="tabular-nums-mono font-semibold text-rose-600 dark:text-rose-400">
+          min. {minQuestions} soal · butuh +{neededQuestions} soal lagi
+        </span>
+      ) : (
+        <span className="tabular-nums-mono text-slate-500 dark:text-obs-text-muted">
+          min. {minQuestions} soal untuk lolos PG
+        </span>
+      )}
+    </div>
+  );
+}
+
+function renderTkpQuestionHint(score: number, minScore: number | null) {
+  const avgScore = formatIndonesianDecimal(score / TKP_TOTAL_QUESTIONS);
+  const minAvg = minScore === null ? null : formatIndonesianDecimal(minScore / TKP_TOTAL_QUESTIONS);
+  const neededPoints = minScore !== null && score < minScore ? minScore - score : 0;
+
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px]">
+      <span className="tabular-nums-mono text-slate-500 dark:text-obs-text-muted">
+        {TKP_TOTAL_QUESTIONS} soal · rata-rata {avgScore}/5
+      </span>
+      {minAvg === null ? (
+        <span className="text-slate-400 dark:text-obs-text-muted">Tanpa PG subtes</span>
+      ) : neededPoints > 0 ? (
+        <span className="tabular-nums-mono font-semibold text-rose-600 dark:text-rose-400">
+          min. rata-rata {minAvg} · kurang +{neededPoints} poin
+        </span>
+      ) : (
+        <span className="tabular-nums-mono text-slate-500 dark:text-obs-text-muted">
+          min. rata-rata {minAvg}/soal untuk lolos PG
+        </span>
+      )}
+    </div>
+  );
+}
+
 function renderSubtestStatus(score: number, min: number | null) {
   if (min === null) {
     return (
@@ -153,6 +216,13 @@ export function LandingInteractiveBento() {
 
   const preset = SKD_SIM_PRESETS.find((p) => p.id === presetId) ?? SKD_SIM_PRESETS[0];
   const totalScore = twk + tiu + tkp;
+  const cumulativeShortfall =
+    preset.totalMin !== null ? Math.max(0, preset.totalMin - totalScore) : 0;
+  const cumulativeSurplus =
+    preset.totalMin !== null ? Math.max(0, totalScore - preset.totalMin) : 0;
+  const cumulativeEqBinaryQuestions = Math.ceil(
+    cumulativeShortfall / POINTS_PER_BINARY_QUESTION
+  );
   const passed =
     (preset.twkMin === null || twk >= preset.twkMin) &&
     (preset.tiuMin === null || tiu >= preset.tiuMin) &&
@@ -256,6 +326,31 @@ export function LandingInteractiveBento() {
                   </div>
                 </div>
 
+                {/* Cumulative Passing Grade Summary (Cum Laude & Disabilitas) */}
+                {preset.totalMin !== null &&
+                  (cumulativeShortfall > 0 ? (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-rose-500/20 bg-rose-500/8 px-3 py-2 text-[11px] text-rose-700 dark:border-rose-400/20 dark:bg-rose-500/12 dark:text-rose-300">
+                      <span className="tabular-nums-mono font-bold">
+                        Kurang {cumulativeShortfall} poin dari kumulatif ({preset.totalMin})
+                      </span>
+                      <span className="tabular-nums-mono font-medium">
+                        ≈ +{cumulativeEqBinaryQuestions} soal TWK/TIU atau +{cumulativeShortfall}{' '}
+                        poin TKP
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-emerald-500/20 bg-emerald-500/8 px-3 py-2 text-[11px] text-emerald-700 dark:border-obs-accent-tint/20 dark:bg-obs-accent/12 dark:text-obs-accent-tint">
+                      <span className="tabular-nums-mono font-bold">
+                        Target kumulatif terpenuhi ({totalScore} / {preset.totalMin})
+                      </span>
+                      <span className="tabular-nums-mono font-medium">
+                        {cumulativeSurplus > 0
+                          ? `+${cumulativeSurplus} poin di atas batas`
+                          : 'Pas di ambang batas'}
+                      </span>
+                    </div>
+                  ))}
+
                 {/* 3 Interactive Sliders */}
                 <div className="mt-4 space-y-4">
                   <div>
@@ -281,6 +376,7 @@ export function LandingInteractiveBento() {
                       onChange={(e) => setTwk(Number(e.target.value))}
                       className="cbt-range-slider mt-2 w-full bg-brand/20 dark:bg-brand-tint/22"
                     />
+                    {renderBinaryQuestionHint(twk, TWK_TOTAL_QUESTIONS, preset.twkMin)}
                   </div>
 
                   <div>
@@ -306,6 +402,7 @@ export function LandingInteractiveBento() {
                       onChange={(e) => setTiu(Number(e.target.value))}
                       className="cbt-range-slider mt-2 w-full bg-brand/20 dark:bg-brand-tint/22"
                     />
+                    {renderBinaryQuestionHint(tiu, TIU_TOTAL_QUESTIONS, preset.tiuMin)}
                   </div>
 
                   <div>
@@ -331,6 +428,7 @@ export function LandingInteractiveBento() {
                       onChange={(e) => setTkp(Number(e.target.value))}
                       className="cbt-range-slider mt-2 w-full bg-brand/20 dark:bg-brand-tint/22"
                     />
+                    {renderTkpQuestionHint(tkp, preset.tkpMin)}
                   </div>
                 </div>
               </div>
