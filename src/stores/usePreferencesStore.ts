@@ -8,6 +8,9 @@ const FONT_KEY = 'cbt_lab_font_size';
 const SHOW_Q_TIMER_KEY = 'cbt_lab_show_question_timer';
 const HIDE_DEMO_KEY = 'cbt_lab_hide_demo_packages';
 
+export const LIGHT_THEME_COLOR = '#F5F7FB';
+export const DARK_THEME_COLOR = '#0B0D12';
+
 function readStoredTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'light';
   const stored = window.localStorage.getItem(THEME_KEY);
@@ -35,7 +38,26 @@ function readStoredHideDemoPackages(): boolean {
 
 export function applyThemeToDocument(theme: ThemeMode): void {
   if (typeof document === 'undefined') return;
-  document.documentElement.classList.toggle('dark', theme === 'dark');
+  const isDark = theme === 'dark';
+  const themeColor = isDark ? DARK_THEME_COLOR : LIGHT_THEME_COLOR;
+
+  document.documentElement.classList.toggle('dark', isDark);
+  document.documentElement.style.colorScheme = theme;
+
+  let themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!themeMeta) {
+    themeMeta = document.createElement('meta');
+    themeMeta.name = 'theme-color';
+    document.head.appendChild(themeMeta);
+  }
+  themeMeta.setAttribute('content', themeColor);
+
+  const appleStatusMeta = document.querySelector<HTMLMetaElement>(
+    'meta[name="apple-mobile-web-app-status-bar-style"]'
+  );
+  if (appleStatusMeta) {
+    appleStatusMeta.setAttribute('content', isDark ? 'black' : 'default');
+  }
 }
 
 interface PreferencesState {

@@ -3,11 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#3B5BDB" />
+    <meta name="theme-color" content="#F5F7FB" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="CBT Lab" />
+    <script>
+      (function () {
+        try {
+          var isDark = window.localStorage.getItem('cbt_lab_theme') === 'dark';
+          var color = isDark ? '#0B0D12' : '#F5F7FB';
+          document.documentElement.classList.toggle('dark', isDark);
+          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+          var themeMeta = document.querySelector('meta[name="theme-color"]');
+          if (themeMeta) themeMeta.setAttribute('content', color);
+          var appleMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+          if (appleMeta) appleMeta.setAttribute('content', isDark ? 'black' : 'default');
+        } catch (e) {}
+      })();
+    </script>
     <meta
       name="description"
       content="CBT Lab — Simulator latihan ujian & tryout CBT offline-capable untuk CPNS (TIU, TWK, TKP) dan Ujian Kampus (Soshum, Saintek)."

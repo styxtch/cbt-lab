@@ -61,10 +61,12 @@
     scroll-behavior: smooth;
     scrollbar-gutter: stable;
     color-scheme: light;
+    background-color: #F5F7FB;
   }
 
   html.dark {
     color-scheme: dark;
+    background-color: #0B0D12;
   }
 
   body {
