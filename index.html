@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#F5F7FB" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -12,9 +13,12 @@
       (function () {
         try {
           var isDark = window.localStorage.getItem('cbt_lab_theme') === 'dark';
+          var scheme = isDark ? 'dark' : 'light';
           var color = isDark ? '#0B0D12' : '#F5F7FB';
           document.documentElement.classList.toggle('dark', isDark);
-          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+          document.documentElement.style.colorScheme = scheme;
+          var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+          if (schemeMeta) schemeMeta.setAttribute('content', scheme);
           var themeMeta = document.querySelector('meta[name="theme-color"]');
           if (themeMeta) themeMeta.setAttribute('content', color);
           var appleMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');

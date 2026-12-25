@@ -44,6 +44,14 @@ export function applyThemeToDocument(theme: ThemeMode): void {
   document.documentElement.classList.toggle('dark', isDark);
   document.documentElement.style.colorScheme = theme;
 
+  let colorSchemeMeta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  if (!colorSchemeMeta) {
+    colorSchemeMeta = document.createElement('meta');
+    colorSchemeMeta.name = 'color-scheme';
+    document.head.appendChild(colorSchemeMeta);
+  }
+  colorSchemeMeta.setAttribute('content', theme);
+
   let themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (!themeMeta) {
     themeMeta = document.createElement('meta');
