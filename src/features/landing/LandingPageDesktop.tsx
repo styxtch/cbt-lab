@@ -1,19 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Clock,
   Download,
-  LayoutDashboard,
   Moon,
-  Play,
   Sun,
   WifiOff,
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { BrandLogo } from '../../components/ui/BrandLogo';
-import { formatCountdown } from '../../utils/formatTime';
 import type { LandingState } from './useLandingState';
-import { HeroMiniExam } from './components/HeroMiniExam';
+import { HeroSection } from './hero/HeroSection';
 import { InterfaceShowcase } from './components/InterfaceShowcase';
 import { LandingFaqSection } from './components/LandingFaqSection';
 import { LandingInteractiveBento } from './components/LandingInteractiveBento';
@@ -31,11 +27,8 @@ export function LandingPageDesktop({ state }: LandingPageDesktopProps) {
     isOnline,
     hasInstallPrompt,
     isReturningUser,
-    activeSession,
     goToDashboard,
-    openDemoModal,
     handleInstall,
-    handleResumeActive,
   } = state;
 
   const [isScrolled, setIsScrolled] = useState(false);
@@ -137,136 +130,7 @@ export function LandingPageDesktop({ state }: LandingPageDesktopProps) {
       </header>
 
       {/* HERO SECTION */}
-      <section className="relative overflow-hidden pt-10 pb-16 sm:pt-16 sm:pb-24">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          {/* Contextual Active Session Banner (only shown if user has an IN_PROGRESS exam in IndexedDB) */}
-          {activeSession && (
-            <div className="mx-auto mb-8 max-w-2xl rounded-2xl border border-amber-500/35 bg-amber-500/10 p-3.5 sm:px-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/18 text-amber-700 dark:text-amber-300">
-                    <Clock className="h-4 w-4" />
-                  </span>
-                  <div className="text-xs sm:text-sm">
-                    <div className="font-bold text-slate-900 dark:text-obs-text">
-                      Sesi Ujian Aktif Terdeteksi
-                    </div>
-                    <div className="text-slate-600 dark:text-obs-text-secondary">
-                      {activeSession.title} • Sisa{' '}
-                      <span className="tabular-nums-mono font-bold text-amber-700 dark:text-amber-300">
-                        {formatCountdown(activeSession.remainingSeconds)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <Button size="sm" variant="warning" onClick={() => void handleResumeActive()}>
-                  Lanjutkan Ujian →
-                </Button>
-              </div>
-            </div>
-          )}
-
-          <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-9">
-            {/* Hero Copy & CTAs */}
-            <div className="text-center lg:col-span-6 lg:pt-4 lg:text-left">
-              <Reveal immediate delay={0}>
-                <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3.5 py-1.5 text-xs font-bold text-brand dark:border-brand/35 dark:bg-brand/15 dark:text-brand-tint">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 dark:bg-obs-accent" />
-                  100% Browser &amp; Offline PWA • Tanpa Login
-                </div>
-
-                <h1 className="font-sans text-3xl font-light leading-[1.16] tracking-tight text-slate-900 dark:text-obs-text sm:text-4xl lg:text-[46px]">
-                  Latihan{' '}
-                  <span className="font-mono font-extrabold">Ujian</span>{' '}
-                  CBT &amp; CAT{' '}
-                  <span className="font-serif text-[1.06em] font-medium italic tracking-[-0.015em]">
-                    Realistis
-                  </span>{' '}
-                  Langsung di{' '}
-                  <span className="font-mono font-extrabold">Browser</span>
-                </h1>
-              </Reveal>
-
-              <Reveal immediate delay={90}>
-                <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-obs-text-secondary sm:text-base lg:mx-0">
-                  Simulasikan{' '}
-                  <strong className="text-slate-900 dark:text-obs-text">CPNS SKD/SKB 2026</strong>,{' '}
-                  <strong className="text-slate-900 dark:text-obs-text">UTBK-SNBT 7 Subtes</strong>,
-                  hingga <strong className="text-slate-900 dark:text-obs-text">Tes IQ Figural</strong>{' '}
-                  dengan tampilan gaya CAT BKN, import soal massal Excel/ZIP, rumus LaTeX, dan
-                  analitik passing grade—seluruh data tersimpan aman 100% di perangkatmu.
-                </p>
-
-                {/* Primary & Secondary CTAs */}
-                <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
-                  <Button
-                    size="lg"
-                    variant="primary"
-                    icon={<LayoutDashboard className="h-4 w-4" />}
-                    onClick={goToDashboard}
-                    className="w-full sm:w-auto"
-                  >
-                    {isReturningUser ? 'Lanjut ke Dashboard' : 'Masuk ke Dashboard'}
-                  </Button>
-
-                  <Button
-                    size="lg"
-                    variant="secondary"
-                    icon={<Play className="h-4 w-4 text-emerald-600 dark:text-obs-accent-tint" />}
-                    onClick={openDemoModal}
-                    className="w-full sm:w-auto"
-                  >
-                    Coba 4 Paket Demo
-                  </Button>
-                </div>
-              </Reveal>
-
-              {/* Trust Metrics */}
-              <Reveal immediate delay={180}>
-                <div className="mt-8 grid grid-cols-2 gap-4 border-t border-slate-900/8 pt-6 dark:border-white/8 sm:grid-cols-4">
-                  <div>
-                    <div className="tabular-nums-mono text-lg font-extrabold text-slate-900 dark:text-obs-text">
-                      4 Domain
-                    </div>
-                    <div className="text-xs text-slate-500 dark:text-obs-text-muted">
-                      SKD, SKB, UTBK, IQ
-                    </div>
-                  </div>
-                  <div>
-                    <div className="tabular-nums-mono text-lg font-extrabold text-emerald-600 dark:text-obs-accent-tint">
-                      100% Lokal
-                    </div>
-                    <div className="text-xs text-slate-500 dark:text-obs-text-muted">
-                      IndexedDB Offline
-                    </div>
-                  </div>
-                  <div>
-                    <div className="tabular-nums-mono text-lg font-extrabold text-brand dark:text-brand-tint">
-                      UI CAT BKN
-                    </div>
-                    <div className="text-xs text-slate-500 dark:text-obs-text-muted">
-                      Simulasi Gaya CAT
-                    </div>
-                  </div>
-                  <div>
-                    <div className="tabular-nums-mono text-lg font-extrabold text-slate-900 dark:text-obs-text">
-                      Zero Login
-                    </div>
-                    <div className="text-xs text-slate-500 dark:text-obs-text-muted">
-                      Langsung Pakai
-                    </div>
-                  </div>
-                </div>
-              </Reveal>
-            </div>
-
-            {/* Interactive Mini CBT Simulator */}
-            <Reveal immediate delay={140} className="lg:col-span-6">
-              <HeroMiniExam />
-            </Reveal>
-          </div>
-        </div>
-      </section>
+      <HeroSection state={state} />
 
       {/* INTERACTIVE LIVE SHOWCASE */}
       <InterfaceShowcase />

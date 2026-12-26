@@ -15,7 +15,15 @@ function formatHms(totalSeconds: number): string {
   return `${h}:${m}:${s}`;
 }
 
-export function HeroMiniExam() {
+export interface HeroMiniExamProps {
+  onQuestionChange?: (questionNumber: number) => void;
+  onStatusChange?: (questionNumber: number, status: 0 | 1 | 2 | 3) => void;
+}
+
+export function HeroMiniExam({
+  onQuestionChange,
+  onStatusChange,
+}: HeroMiniExamProps = {}) {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [isInView, setIsInView] = useState(true);
   const [question, setQuestion] = useState<PreparedMiniExamQuestion>(() =>
@@ -28,6 +36,10 @@ export function HeroMiniExam() {
   const [remainingSec, setRemainingSec] = useState(1 * 3600 + 38 * 60 + 42);
 
   const { typedText, isTypingDone, visibleOptions } = useMiniExamReveal(question.stem, runKey);
+
+  useEffect(() => {
+    onQuestionChange?.(question.questionNumber);
+  }, [question.questionNumber, onQuestionChange]);
 
   useEffect(() => {
     const el = cardRef.current;
@@ -61,6 +73,13 @@ export function HeroMiniExam() {
     if (!selected) return;
     setSubmitted(true);
     setFlagged(false);
+    onStatusChange?.(question.questionNumber, selected === question.correctKey ? 1 : 3);
+  };
+
+  const handleToggleFlag = () => {
+    const nextFlagged = !flagged;
+    setFlagged(nextFlagged);
+    onStatusChange?.(question.questionNumber, nextFlagged ? 2 : 0);
   };
 
   const handleNextQuestion = () => {
@@ -288,7 +307,7 @@ export function HeroMiniExam() {
               <>
                 <button
                   type="button"
-                  onClick={() => setFlagged((prev) => !prev)}
+                  onClick={handleToggleFlag}
                   className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                     flagged
                       ? 'border-amber-500/45 bg-amber-500/16 text-amber-800 dark:text-amber-300'

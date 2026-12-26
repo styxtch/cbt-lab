@@ -241,7 +241,7 @@ export function LandingInteractiveBento() {
   return (
     <section id="fitur" className="py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <Reveal className="max-w-2xl">
+        <Reveal className="mx-auto max-w-3xl text-center">
           <div className="text-xs font-bold tracking-widest text-brand uppercase dark:text-brand-tint">
             Dirancang untuk Latihan Serius
           </div>
